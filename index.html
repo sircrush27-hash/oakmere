@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Oakmere village builder</title>
 <meta name="claude:search" content="An isometric medieval city builder game. Lay out a village with farms, wells, stables, barracks and markets, keep your people employed through the seasons, raise knights against orc raids, upgrade buildings, research a tech tree and grow to a thousand people. Random map generator with sliders. Plays in the browser with mouse or touch.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -19,6 +18,7 @@ h1{font:600 24px/1 var(--display);margin:0;color:var(--gold);text-shadow:0 2px 3
 #stats{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:2px 14px;background:rgba(31,26,23,.64);border-radius:4px;padding:3px 9px;text-shadow:0 1px 2px #000;pointer-events:auto;min-width:0}
 .stat{display:flex;gap:5px;align-items:baseline;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat span{color:var(--dim);font-size:13px}.stat b{font-size:16px}.stat small{font-size:12px}
+.stat small i{font-style:normal}.stat small .a,.short-d,.slash{display:none}
 .up{color:var(--good)}.down{color:var(--bad)}.warn{color:var(--gold)}
 .ctl{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto}.ctl button{background:rgba(31,26,23,.84)}.ctl button[aria-pressed=true]{background:var(--azure)}#bSpd{display:none}
 button{font:500 14px var(--body);color:var(--ink);background:var(--oak);border:1px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer}
@@ -56,13 +56,39 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 #splash .un div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
 #splash .btns{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 #splash .btns button{padding:9px 16px;font-size:16px}#splash .btns .main{background:var(--gold);color:#1f1a17;border-color:#1f1a17;font-weight:700}
+#splash .card.raid{padding:12px 14px 14px;box-shadow:0 -5px 0 0 var(--bad),0 5px 0 0 var(--bad),-5px 0 0 0 var(--bad),5px 0 0 0 var(--bad)}
+#splash .raid h2{font-size:30px;margin:4px 0 6px}#splash .raid p{margin:4px 0 8px;font-size:15px}
+#splash .choice{display:block;width:100%;text-align:left;padding:8px 10px;margin-top:8px}#splash .choice b{display:block;font-size:16px;color:var(--gold)}#splash .choice span{display:block;font-size:13px;color:var(--dim)}
+#splash .choice[aria-pressed=true] b,#splash .choice[aria-pressed=true] span{color:var(--ink)}
+#title{position:absolute;inset:0;z-index:40;background:#12142a;overflow:hidden;display:flex;justify-content:center}
+#title[hidden]{display:none}
+.tstage{position:relative;height:100%;aspect-ratio:385/490;max-width:100%;container-type:inline-size}
+.tstage>svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.tname{position:absolute;left:0;right:0;top:2.5%;text-align:center;pointer-events:none}
+.tname h2{font:600 19cqw/1 var(--display);margin:0;color:#ffe3a3;text-shadow:0 2px 0 #7a3d2c,0 4px 0 #2a1424,0 0 22px #ffb45e66;letter-spacing:.02em}
+.tname p{margin:0;font-size:3.6cqw;letter-spacing:.14em;text-transform:uppercase;color:#f6dcc0;text-shadow:0 1px 3px #000}
+.tmenu{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 10px 10px;max-height:100%;overflow-y:auto}
+.card.title{width:min(300px,100%);box-sizing:border-box;text-align:center}
+.card.title .choice{background:rgba(24,18,34,.82);border-color:#8a6a55;padding:7px 12px}.card.title .choice:hover{border-color:var(--gold)}
+#title[data-view=main] .tmenu{padding-left:22%;justify-content:flex-end}#title[data-view=main] .card.title{width:min(250px,100%)}
+#title:not([data-view=main]) .tname{display:none}#title:not([data-view=main]) .tmenu{top:0;align-items:center;background:rgba(14,12,28,.62);padding:10px}
+.title p{margin:0 0 4px;font-size:17px;text-shadow:0 1px 3px #000}
+.choice{display:block;width:100%;text-align:left;padding:8px 10px;margin-top:8px}.choice b{display:block;font-size:16px;color:var(--gold)}.choice span{display:block;font-size:13px;color:var(--dim)}
+.choice.danger{border-color:var(--bad)}.choice.danger b{color:var(--bad)}.title .back{margin-top:10px}
+#app.tutoring #goal{background:#2d2622;font-size:14px;line-height:1.25;padding:5px 9px}.tut .tdo{display:block;color:#fff3c0;font-weight:700;font-size:15px;margin-top:2px}
+#app.tutoring #chips,#app.tutoring #vic{display:none}#app.tutoring #goal{display:block;border-bottom:0}
+.tut .thead{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}#goal .tut .thead b{display:inline;color:var(--gold);font-size:15px}.tut .thead span{color:var(--dim);font-size:12px}
+.tut .tbtns{display:flex;justify-content:space-between;align-items:center;margin-top:4px}#goal .tut button{pointer-events:auto}#goal .tut .skip{background:transparent;color:var(--dim);border-color:var(--line);font-weight:400}
+.tut .wait{color:var(--dim);font-size:12px}.tnote{color:var(--gold);margin-top:3px}.tpick{display:flex;gap:6px;margin-top:4px}#goal .tpick button{flex:1}#goal .tpick button[aria-pressed=true]{background:var(--azure);color:var(--ink)}
+.tut-hi{outline:3px solid #ffe27a!important;outline-offset:1px;animation:tutpulse 1s ease-in-out infinite}
+@keyframes tutpulse{50%{outline-color:#ffe27a33}}
 #splash .snd{position:absolute;right:10px;top:8px;font-size:12px;padding:3px 7px}
 .spark{position:absolute;bottom:-10px;width:6px;height:6px;background:var(--gold);animation:rise var(--d) linear infinite;left:var(--x);opacity:0}
 .spark:nth-child(3n){background:#fff;width:4px;height:4px}.spark:nth-child(4n){background:var(--azure)}
 @keyframes rise{0%{transform:translateY(0);opacity:0}10%{opacity:1}100%{transform:translateY(-110vh) translateX(var(--w));opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash .rays,.spark{animation:none}#splash .card{animation:none}}
-@media(max-width:560px){#top{gap:5px;width:calc(100% - 24px)}#goal{font-size:13px;padding:4px 8px;line-height:1.2}#goal button{padding:4px 8px;font-size:13px}#chips{gap:5px;flex-wrap:nowrap}.chip{padding:2px 6px;gap:5px;font-size:13px;min-width:0}.chip b{font-size:14px}.chip svg{width:16px;height:16px}.chip .lab{display:none}.meter i{width:5px;height:11px}.mini{width:34px}
-#vic.px{box-shadow:none;margin:0 3px;padding:1px 6px 2px;background:rgba(31,26,23,.6);border-radius:3px}#vic .top{font-size:12px;flex-wrap:nowrap;white-space:nowrap}#vic .top .nm,#vic .top .kt{display:none}#vic .segs{margin:2px 0 0}#vic .segs i{height:5px}#vic .ticks{display:none}}
+@media(max-width:560px){#hudtop{gap:4px;padding-top:4px}#top{gap:4px;width:calc(100% - 24px)}#goal{font-size:13px;padding:2px 8px;line-height:1.15}#goal button{padding:4px 8px;font-size:13px}#chips{gap:5px;flex-wrap:nowrap}.chip{padding:1px 6px;gap:5px;font-size:13px;min-width:0}.chip b{font-size:14px}.chip svg{width:14px;height:14px}.chip .lab{display:none}.chip .slash{display:inline}.meter i{width:5px;height:10px}.mini{width:34px}
+#vic.px{box-shadow:none;margin:0 3px;padding:0 6px;background:rgba(31,26,23,.6);border-radius:3px;display:flex;align-items:center;gap:8px}#vic .top{order:2;font-size:12px;white-space:nowrap;gap:4px}#vic .top b{font-size:12px}#vic .top .nm,#vic .top .kt{display:none}#vic .segs{order:1;flex:1;margin:0}#vic .segs i{height:4px}#vic .ticks{display:none}#goal.px,#chips .chip{box-shadow:0 -2px 0 0 var(--line),0 2px 0 0 var(--line),-2px 0 0 0 var(--line),2px 0 0 0 var(--line);margin:2px}#goal{font-size:12px}#goal button{padding:3px 8px}#goal>div:not(.tut)>b:not(.alert):first-child{display:none}#vic .top b{line-height:1.1}#vic .top svg{width:11px;height:11px}footer{gap:4px;padding-bottom:4px}#info{padding:3px 8px;min-height:0;line-height:1.2;font-size:12px}#info button{margin:1px 4px 1px 0;padding:4px 8px}#info button+.dim{display:none}#log{font-size:12px}.ctl button{padding:4px 2px}}
 #goal b{color:var(--gold)}#goal .alert{color:var(--bad)}
 #log{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(var(--fth,0px) + 8px);max-width:min(380px,75%);pointer-events:none;font-size:13px;text-shadow:0 1px 2px #000,0 0 4px #000}
 #log .loss{color:#ff9a86}#log .win{color:#b4e08a}#log .warn,#log .tech{color:var(--gold)}
@@ -94,12 +120,13 @@ input[type=text]{width:100%;box-sizing:border-box;background:var(--oak);color:va
 .dim{color:var(--dim);font-size:12px}
 #tray button[aria-pressed=true] small{color:var(--ink)}
 @media(max-width:560px){h1{display:none}header{gap:4px 0}.ctl{margin-left:0;width:100%;flex-wrap:nowrap}.ctl button{flex:1;padding:5px 2px;font-size:13px;min-width:0}.ctl [data-speed="1"],.ctl [data-speed="4"],.ctl [data-speed="10"]{display:none}#bSpd{display:block}
-#stats{flex-wrap:nowrap;overflow-x:auto;gap:11px;scrollbar-width:none}.stat b{font-size:14px}.stat span{font-size:12px}.stat[data-k=People],.stat[data-k=Mood]{display:none}}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 6px;padding:2px 7px}.stat{gap:3px;line-height:1.25;overflow:hidden}.stat b{font-size:14px}.stat span{font-size:11px}.stat small{font-size:8px}.stat small .n{display:none}.stat small .a{display:inline}.stat .long{display:none}.stat .short-d{display:inline;font-size:14px;color:inherit}.stat:is([data-k=People],[data-k=Mood],[data-k=Idle],[data-k=Horses],[data-k=Defense],[data-k=Trade]){display:none}#info .note.sel,#info .note{display:none}}
 </style>
 <div id="app">
 <div id="stage"><canvas id="c" aria-label="Village map"></canvas><div id="log"></div>
 <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit whole map" style="font-size:12px">Fit</button></div>
 <div id="drawer" hidden></div><div id="splash" hidden></div></div>
+<div id="title" hidden></div>
 <div id="hudtop"><header><h1>Oakmere</h1>
 <div class="ctl" id="ctl"><button id="bBuild">Build</button><button data-speed="0">Pause</button><button id="bSpd">1×</button><button data-speed="1">1×</button><button data-speed="4">4×</button><button data-speed="10">10×</button>
 <button id="bRealm">Realm</button><button id="bTech">Tech</button><button id="bNew">Map</button></div>
@@ -114,7 +141,7 @@ const CONFIG = {
   sizes: { Small: 24, Medium: 32, Large: 40 },
   gen: { water: 12, mountain: 8, forest: 18, size: 'Large' },       // share of the map, in percent
   start: { gold: 300, wood: 140, stone: 0, food: 140, know: 0, water: 60, oil: 20, arms: 0, pop: 6 },
-  secondsPerDay: 1.5, yearDays: 120, seasonDays: 30,
+  secondsPerDay: 1.5, yearDays: 240, seasonDays: 60,
   foodPerPerson: .12, waterPerPerson: .05, firewoodPerPerson: .012, lampOilPerPerson: .01, lampFreeFolk: 25,
   horsesPerPerson: .4, horseFood: .12, horseWater: .07, horseBuy: 40, stableBreed: .012,
   taxPerWorker: .24, taxPerIdle: .02, spendPerWorker: .15, salesShare: .45,
@@ -124,7 +151,7 @@ const CONFIG = {
     High:   { inc: 1.5, mood: -15, spend: .85, jobs: .8 }
   },
   knightWage: .35, worksWage: .45, reliefPay: .15,
-  baseStorage: 300, winPopulation: 1000, workAge: 16, retireAge: 60
+  baseStorage: 600, storeRoom: 500, winPopulation: 1000, workAge: 16, retireAge: 60
 };
 // TWEAK: when each event can strike. An event is possible only while the village is inside its window
 // (population, day, cooldown since the last one). Chance is per day once the window is open.
@@ -136,6 +163,34 @@ const EVENT_RULES = {
   blockade: { name: 'Bandit blockade',    minPop: 80,  minDay: 200, cool: 80,  chance: .015 },
   invasion: { name: "Rival lord's army",  minPop: 200, minDay: 500, cool: 160, chance: .01, warn: 10 }
 };
+// Raid choices. Tribute costs gold only and gets dearer each time; hiding saves people and gold but not the stores.
+const RAID = {
+  orcs:     { tributeFlat: 25, tributeShare: .15, hideLoot: .3, firstHideLoot: .2, cut: 0,  cutMult: 1 },
+  invasion: { tributeFlat: 40, tributeShare: .25, hideLoot: .35, firstHideLoot: .35, cut: 20, cutMult: .6 },
+  tributeRise: .3
+};
+// Losing. "Bad days" are days with no food, no water or very low mood. Good days work them off twice as fast.
+const COLLAPSE = { mood: 25, warnAt: 15, finalAt: 60, endAt: 90, recover: 2, aidWait: 240, aid: { gold: 100, wood: 60, food: 60, water: 40 } };
+// Sickness (gentle). Chances are per person per day; a sick person does not work. TWEAK here.
+const SICK = {
+  fromPop: 20, fromDay: 60,                 // small new villages are left alone
+  base: .0006, winter: 2, cold: 3, hungry: 2, thirsty: 3, homeless: 2,   // the last five multiply the base chance
+  days: [8, 18],
+  die: .0004, dieOld: .002,                 // per sick person per day; old means 55 or more
+  cover: 100,                               // people one staffed level-1 apothecary looks after
+  lessSick: .4, lessDeath: .75,             // what full apothecary cover takes off (sick people also recover twice as fast)
+  fever: { minPop: 60, cool: 120, chance: .02, share: .08 }   // summer outbreak that runs through neighbouring houses
+};
+// Great works: late-game projects in three stages, one stage at a time. TWEAK costs, build days and the population each stage needs.
+const STAGES = [{ gold: 3000, stone: 300, days: 60, pop: 150 }, { gold: 8000, stone: 800, days: 100, pop: 350 }, { gold: 18000, stone: 1600, days: 150, pop: 600 }];
+const STONE_PRICE = 3;   // gold per stone bought through a market
+const WORKS = {
+  walls:     { name: 'City walls',       per: 'Each stage: defense +15% and +2.' },
+  cathedral: { name: 'Great cathedral',  per: 'Each stage: mood +4.' },
+  aqueduct:  { name: 'Grand aqueduct',   per: 'Each stage: farms +8%, wells +25%.' },
+  road:      { name: "King's road",      per: 'Each stage: market sales +20%, settlers 8% faster.' }
+};
+const workLv = (s, id) => (s.works && s.works[id]) || 0;
 // better defense means smaller losses: cost multiplier from the defense-to-threat ratio q
 const mitig = q => Math.max(.1, Math.min(1.25, 1.3 - .7 * q));
 
@@ -170,32 +225,34 @@ const BUILDINGS = {
   farm:     { name: 'Farm', cost: { gold: 30, wood: 15 }, jobs: 2, upkeep: .2, out: { food: 2.4 }, up: 1, cat: 'land', note: 'Grows food, mostly in summer and autumn. +30% beside water. Half the jobs vanish in winter.' },
   lumber:   { name: 'Lumber camp', cost: { gold: 35, wood: 10 }, jobs: 2, upkeep: .2, out: { wood: 1.2 }, up: 1, cat: 'land', note: 'Cuts wood for building and winter fuel. Needs forest beside it; +25% per forest tile.' },
   quarry:   { name: 'Quarry', cost: { gold: 60, wood: 40 }, jobs: 3, upkeep: .4, out: { stone: 1.2 }, tech: 'masonry', up: 1, cat: 'land', note: 'Cuts stone. Must touch rock.' },
-  store:    { name: 'Storehouse', cost: { gold: 40, wood: 40 }, upkeep: .2, up: 1, cat: 'land', note: '+250 room for food, wood, stone, water and oil (450 and 750 upgraded). Plan for winter.' },
+  store:    { name: 'Storehouse', cost: { gold: 40, wood: 40 }, upkeep: .2, up: 1, cat: 'land', note: '+500 room for food, wood, stone, water and oil (900 and 1500 upgraded). Plan for winter.' },
   oilpress: { name: 'Oil press', cost: { gold: 70, wood: 40 }, jobs: 2, upkeep: .5, out: { oil: 2 }, tech: 'pressing', up: 1, cat: 'land', note: 'Presses lamp oil. Long nights burn it. Surplus sells at markets.' },
   mill:     { name: 'Watermill', cost: { gold: 120, wood: 60, stone: 30 }, jobs: 2, upkeep: .6, tech: 'milling', up: 1, cat: 'land', note: 'Farms +25%. Must touch water.' },
   scribe:   { name: 'Scriptorium', cost: { gold: 70, wood: 40 }, jobs: 2, upkeep: .6, out: { know: .8 }, up: 1, cat: 'craft', note: 'Produces knowledge for research.' },
   smithy:   { name: 'Smithy', cost: { gold: 130, wood: 40, stone: 50 }, jobs: 2, upkeep: .8, tech: 'iron', up: 1, cat: 'craft', note: 'Lumber and quarry +30%.' },
   market:   { name: 'Market', cost: { gold: 80, wood: 50 }, jobs: 3, upkeep: .5, tech: 'trade', up: 1, cat: 'trade', note: 'Serves 40 shoppers (72, 120 upgraded). Workers spend, you earn sales tax. Sells surplus goods.' },
   tavern:   { name: 'Tavern', cost: { gold: 90, wood: 60 }, jobs: 2, upkeep: .8, tech: 'brewing', up: 1, cat: 'trade', note: '+12 mood. Serves 25 shoppers.' },
+  apothecary:{ name: 'Apothecary', cost: { gold: 80, wood: 45 }, jobs: 2, upkeep: .7, tech: 'herbalism', up: 1, cat: 'home', note: 'Looks after 100 people (180, 300 upgraded): fewer fall sick and they recover twice as fast.' },
   chapel:   { name: 'Chapel', cost: { gold: 100, wood: 40, stone: 30 }, jobs: 1, upkeep: .8, tech: 'masonry', up: 1, cat: 'trade', note: '+10 mood, and less crime.' },
-  stable:   { name: 'Stable', cost: { gold: 70, wood: 60 }, jobs: 1, upkeep: .5, tech: 'husbandry', up: 1, cat: 'horse', note: 'Keeps 16 horses (29, 48 upgraded) and breeds more. Comes with 3 horses.' },
+  stable:   { name: 'Stable', cost: { gold: 70, wood: 60 }, jobs: 1, upkeep: .5, tech: 'husbandry', up: 1, cat: 'horse', note: 'Keeps 16 horses (29, 48 upgraded) and breeds more. Comes with 3 horses, which leave if you demolish it.' },
   wainwright:{ name: 'Wainwright', cost: { gold: 90, wood: 60, stone: 20 }, jobs: 2, upkeep: .5, tech: 'wheelwright', up: 1, cat: 'horse', note: 'Carts: each one stretches your horses further and adds 10% shopper room to markets (max 3).' },
   barracks: { name: 'Barracks', cost: { gold: 110, wood: 80 }, jobs: 6, upkeep: 1.2, tech: 'knighthood', up: 1, cat: 'guard', note: 'Trains knights (6 slots). Recruits the unemployed first, then pulls workers from jobs. Knights draw wages.' },
   armory:   { name: 'Armory', cost: { gold: 120, wood: 60, stone: 30 }, jobs: 2, upkeep: .8, out: { arms: .5 }, tech: 'armaments', up: 1, cat: 'guard', note: 'Forges arms from wood and stone. Armed knights fight twice as well.' },
   keep:     { name: 'Castle keep', cost: { gold: 1200, wood: 400, stone: 500 }, jobs: 6, upkeep: 3, tech: 'castle', cat: 'guard', note: 'The crown of your village. Needs storehouses to hold 500 stone.' }
 };
 const TECHS = {
-  rotation:     { name: 'Crop rotation', cost: { know: 30, gold: 40 }, note: 'Farms +30%.' },
+  rotation:     { name: 'Crop rotation', cost: { know: 30, gold: 40 }, note: 'Farms +30%, and settlers arrive 10% faster.' },
   masonry:      { name: 'Masonry', cost: { know: 35, gold: 50 }, note: 'Unlocks quarry (Land tab) and chapel (Trade tab), and level 2 upgrades.' },
-  trade:        { name: 'Trade charter', cost: { know: 40, gold: 60 }, note: 'Unlocks market (Trade tab).' },
+  trade:        { name: 'Trade charter', cost: { know: 40, gold: 60 }, note: 'Unlocks market (Trade tab). Settlers arrive 15% faster.' },
   husbandry:    { name: 'Animal husbandry', cost: { know: 30, gold: 40 }, note: 'Unlocks stables (Horses tab). Horses speed up work and lift mood at about 1 per 2.5 people. Leads to Wheelwright, Farriery and Warhorses.' },
   knighthood:   { name: 'Knighthood', cost: { know: 45, gold: 70 }, note: 'Unlocks barracks (Guard tab) and knights. Leads to Armaments and Warhorses.' },
+  herbalism:    { name: 'Herbalism', cost: { know: 40, gold: 60 }, note: 'Unlocks apothecary (Homes tab), which keeps sickness down.' },
   pressing:     { name: 'Pressing', cost: { know: 35, gold: 50 }, need: ['rotation'], note: 'Unlocks oil press (Land tab).' },
   milling:      { name: 'Milling', cost: { know: 80, gold: 120 }, need: ['rotation'], note: 'Unlocks watermill (Land tab).' },
   iron:         { name: 'Ironworking', cost: { know: 100, gold: 150 }, need: ['masonry'], note: 'Unlocks smithy (Craft tab).' },
-  brewing:      { name: 'Brewing', cost: { know: 70, gold: 100 }, need: ['trade'], note: 'Unlocks tavern (Trade tab).' },
-  architecture: { name: 'Architecture', cost: { know: 110, gold: 160 }, need: ['masonry'], note: 'Unlocks townhouse (Homes tab).' },
-  guilds:       { name: 'Guilds', cost: { know: 120, gold: 200 }, need: ['trade'], note: 'Taxes +25%, and level 3 upgrades.' },
+  brewing:      { name: 'Brewing', cost: { know: 70, gold: 100 }, need: ['trade'], note: 'Unlocks tavern (Trade tab). Settlers arrive 10% faster.' },
+  architecture: { name: 'Architecture', cost: { know: 110, gold: 160 }, need: ['masonry'], note: 'Unlocks townhouse (Homes tab). Settlers arrive 15% faster.' },
+  guilds:       { name: 'Guilds', cost: { know: 120, gold: 200 }, need: ['trade'], note: 'Taxes +25%, level 3 upgrades, and settlers arrive 10% faster.' },
   wheelwright:  { name: 'Wheelwright', cost: { know: 70, gold: 100 }, need: ['husbandry'], note: 'Unlocks wainwright (Horses tab) and carts.' },
   armaments:    { name: 'Armaments', cost: { know: 80, gold: 120 }, need: ['knighthood', 'masonry'], note: 'Unlocks armory (Guard tab), which forges arms for your knights.' },
   warhorses:    { name: 'Warhorses', cost: { know: 90, gold: 130 }, need: ['knighthood', 'husbandry'], note: 'Mounted knights hit 40% harder.' },
@@ -203,8 +260,12 @@ const TECHS = {
   castle:       { name: 'Castle building', cost: { know: 250, gold: 400 }, need: ['iron', 'architecture', 'guilds'], note: 'Unlocks the castle keep (Guard tab).' }
 };
 
+/* Techs that make the village a more attractive place to settle. Each adds to how fast newcomers arrive (when there are free homes and mood is 50%+). */
+const TECH_GROW = { rotation: .10, trade: .15, brewing: .10, architecture: .15, guilds: .10 };
+const growMult = s => 1 + Object.keys(TECH_GROW).reduce((a, k) => a + (s.done[k] ? TECH_GROW[k] : 0), 0) + .08 * workLv(s, 'road');
+
 // Research is slow and gated. Each tech takes days (more scriptoria speed it up) and needs buildings standing first.
-const TECH_REQ = { rotation: { farm: 3 }, masonry: { lumber: 1 }, trade: { store: 1 }, husbandry: { farm: 3 }, knighthood: { cottage: 5 }, pressing: { store: 1 }, milling: { farm: 4 },
+const TECH_REQ = { herbalism: { well: 2 }, rotation: { farm: 3 }, masonry: { lumber: 1 }, trade: { store: 1 }, husbandry: { farm: 3 }, knighthood: { cottage: 5 }, pressing: { store: 1 }, milling: { farm: 4 },
   iron: { quarry: 1 }, brewing: { market: 1 }, architecture: { quarry: 1, cottage: 8 }, guilds: { market: 2 }, wheelwright: { stable: 1 }, armaments: { barracks: 1 },
   warhorses: { stable: 1, barracks: 1 }, farriery: { stable: 2 }, castle: { barracks: 1, store: 2 } };
 for (const k in TECHS) { TECHS[k].req = TECH_REQ[k] || {}; TECHS[k].days = Math.round(10 + TECHS[k].cost.know * .4); }
@@ -306,21 +367,23 @@ function assign(s) {
 function report(s) {
   const N = s.size, T = s.tiles, P = s.people, pop = P.length, se = SEASONS[seasonIdx(s)], wx = s.weather ? WEATHER[s.weather.k] : {}, tl = CONFIG.taxLevels[s.tax];
   const staff = [], n = {}, ls = {}, lm = {};
-  let retired = 0, labor = 0, employed = 0, laborers = 0, homeless = 0, knights = 0, armed = 0;
+  let retired = 0, labor = 0, employed = 0, laborers = 0, homeless = 0, knights = 0, armed = 0, sick = 0, sickAtWork = 0;
   for (const p of P) {
     if (p.home < 0) homeless++;
+    if (p.sick) sick++;
     if (p.age >= CONFIG.retireAge) { retired++; continue; }
     if (p.age < CONFIG.workAge) continue;
     labor++;
-    if (p.job >= 0) { employed++; staff[p.job] = (staff[p.job] || 0) + 1; if (T[p.job].b === 'barracks') { knights++; if (p.armed) armed++; } }
-    else if (p.job === -2) { employed++; laborers++; }
+    if (p.job >= 0) { employed++; if (p.sick && T[p.job].b !== 'barracks') sickAtWork++; else staff[p.job] = (staff[p.job] || 0) + 1; if (T[p.job].b === 'barracks') { knights++; if (p.armed) armed++; } }
+    else if (p.job === -2) { employed++; laborers++; if (p.sick) sickAtWork++; }
   }
-  let housing = 0, jobs = 0, upkeep = 0, cap = CONFIG.baseStorage, horseCap = 0, mktCap = 0, riverHomes = 0;
+  let housing = 0, jobs = 0, upkeep = 0, cap = CONFIG.baseStorage, horseCap = 0, mktCap = 0, riverHomes = 0, care = 0;
   T.forEach((t, i) => {
     if (!t.b) return; const B = BUILDINGS[t.b], L = t.l - 1;
     n[t.b] = (n[t.b] || 0) + 1; ls[t.b] = (ls[t.b] || 0) + t.l; lm[t.b] = Math.max(lm[t.b] || 0, t.l);
     const h = housingOf(t); housing += h; jobs += slotsOf(s, t); upkeep += (B.upkeep || 0) * LV.upkeep[L];
-    if (t.b === 'store') cap += 250 * LV.cap[L]; if (t.b === 'stable') horseCap += 16 * LV.cap[L];
+    if (t.b === 'store') cap += CONFIG.storeRoom * LV.cap[L]; if (t.b === 'stable') horseCap += 16 * LV.cap[L];
+    if (t.b === 'apothecary') { const sl = slotsOf(s, t); care += SICK.cover * LV.cap[L] * Math.min(1, (staff[i] || 0) / sl); }
     if (t.b === 'market') mktCap += 40 * LV.cap[L]; if (t.b === 'tavern') mktCap += 25 * LV.cap[L];
     if (h && around(s, i % N, (i / N) | 0).some(a => a.t === 'water')) riverHomes += h;
   });
@@ -331,17 +394,19 @@ function report(s) {
     const B = t.b && BUILDINGS[t.b]; if (!B || !B.out) return;
     const L = t.l - 1, x = i % N, y = (i / N) | 0, sl = slotsOf(s, t), st = sl ? Math.min(1, (staff[i] || 0) / sl) : 1, near = around(s, x, y);
     let mlt = LV.out[L] * st * mob * (near.some(a => a.b === 'road') ? 1.1 : 1);
-    if (t.b === 'farm') mlt *= curve * (near.some(a => a.t === 'water') ? 1.3 : 1) * (s.done.rotation ? 1.3 : 1) * (n.mill ? 1.25 : 1);
+    if (t.b === 'farm') mlt *= curve * (near.some(a => a.t === 'water') ? 1.3 : 1) * (s.done.rotation ? 1.3 : 1) * (n.mill ? 1.25 : 1) * (1 + .08 * workLv(s, 'aqueduct'));
     else if (t.b === 'lumber') mlt *= (.75 + .25 * near.filter(a => a.t === 'forest').length) * se.outdoor * (wx.lumber || 1) * (n.smithy ? 1.3 : 1);
     else if (t.b === 'quarry') mlt *= se.outdoor * (n.smithy ? 1.3 : 1);
-    else if (t.b === 'well') mlt = LV.out[L] * (wx.water || 1);
+    else if (t.b === 'well') mlt = LV.out[L] * (wx.water || 1) * (1 + .25 * workLv(s, 'aqueduct'));
     for (const k in B.out) out[k] += B.out[k] * mlt;
   });
   const unemp = Math.max(0, labor - employed), rate = labor ? unemp / labor : 0, relief = s.policy.relief;
-  const spend = (employed * CONFIG.spendPerWorker + (relief ? unemp * .05 : 0)) * tl.spend;
+  const earning = employed - sickAtWork, cover = pop ? Math.min(1, care / pop) : 0;
+  const spend = (earning * CONFIG.spendPerWorker + (relief ? unemp * .05 : 0)) * tl.spend;
   const mcap = mktCap * (1 + .1 * Math.min(3, n.wainwright || 0));
-  const disr = s.disrupt && s.day < s.disrupt.until ? s.disrupt.mult : 1, commerce = Math.min(spend, mcap) * CONFIG.salesShare * mob * disr;
-  const tax = 1 + (employed * CONFIG.taxPerWorker + unemp * CONFIG.taxPerIdle) * tl.inc * (s.done.guilds ? 1.25 : 1);
+  const starving = s.res.food <= 0;   // starving people pay no tax of any kind
+  const disr = s.disrupt && s.day < s.disrupt.until ? s.disrupt.mult : 1, commerce = starving ? 0 : Math.min(spend, mcap) * CONFIG.salesShare * mob * disr * (1 + .2 * workLv(s, 'road'));
+  const tax = starving ? 0 : 1 + (earning * CONFIG.taxPerWorker + (unemp + sickAtWork) * CONFIG.taxPerIdle) * tl.inc * (s.done.guilds ? 1.25 : 1);
   const wages = knights * CONFIG.knightWage + laborers * CONFIG.worksWage + (relief ? unemp * CONFIG.reliefPay : 0);
   const eat = pop * CONFIG.foodPerPerson * se.hunger + horses * CONFIG.horseFood * se.graze * (s.done.farriery ? .8 : 1);
   const drink = pop * CONFIG.waterPerPerson * se.thirst + horses * CONFIG.horseWater * se.thirst;
@@ -355,22 +420,64 @@ function report(s) {
   if (n.chapel) why.push(['Chapel', 8 + 2 * lm.chapel]);
   if (n.tavern) why.push(['Tavern', 10 + 2 * lm.tavern]);
   if (n.keep) why.push(['Castle pride', 10]);
+  if (workLv(s, 'cathedral')) why.push(['Cathedral', 4 * workLv(s, 'cathedral')]);
   if (tl.mood) why.push([s.tax + ' taxes', tl.mood]);
   if (se.mood) why.push([se.name, se.mood]);
   if (wx.mood) why.push([wx.name, wx.mood]);
   if (pop >= 20) why.push(['Horses', Math.round(10 * m) - 5]);
   if (rate > .08 && pop >= 10) why.push(['Unemployment', -Math.min(20, Math.round((rate - .08) * 70 * (relief ? .5 : 1)))]);
+  if (sick > pop * .03 && pop >= SICK.fromPop) why.push(['Sickness', -Math.min(8, Math.round(sick / pop * 50))]);
   if (s.crime >= 10) why.push(['Crime', -Math.round(s.crime / 10)]);
   if (homeless > 2) why.push(['Homeless', -Math.min(10, Math.round(homeless / Math.max(1, pop) * 40))]);
   if (res.gold < 1 && upkeep + wages > tax + commerce) why.push(['Unpaid wages', -20]);
   if (pop > 60 && !n.tavern && !n.chapel) why.push(['Nothing to do', -Math.min(15, Math.round((pop - 60) / 3))]);
   const happy = Math.max(0, Math.min(100, why.reduce((a, b) => a + b[1], 0)));
   const aq = 1 + .2 * (lm.armory || 0), mounted = knights && horses >= knights ? (s.done.warhorses ? 1.4 : 1.15) : 1, bm = [1, 1.25, 1.5][(lm.barracks || 1) - 1];
-  const defense = (armed + .5 * (knights - armed)) * aq * mounted * bm + pop * .01;
-  return { n, ls, lm, pop, housing, jobs, employed, unemp, labor, rate, retired, laborers, homeless, knights, armed, defense, upkeep, wages, tax, commerce, disr, spend, mcap, cap, horseCap, horses, cov, m, mob, out, eat, drink, heat, lamp, why, happy, se, wx, aq, mounted };
+  const defense = (armed + .5 * (knights - armed)) * aq * mounted * bm * (1 + .15 * workLv(s, 'walls')) + pop * .01 + 2 * workLv(s, 'walls');
+  return { sick, sickAtWork, cover, starving, n, ls, lm, pop, housing, jobs, employed, unemp, labor, rate, retired, laborers, homeless, knights, armed, defense, upkeep, wages, tax, commerce, disr, spend, mcap, cap, horseCap, horses, cov, m, mob, out, eat, drink, heat, lamp, why, happy, se, wx, aq, mounted };
 }
 
 /* ============ Daily step ============ */
+/* stage 0: fine. 1: people are leaving. 2: last warning. s.abandoned ends the village. */
+const sickDays = () => Math.round(rand(SICK.days[0], SICK.days[1]));
+function sickTick(s, r) {
+  let died = 0;
+  for (const p of s.people.slice()) {
+    if (!p.sick) continue;
+    if (Math.random() < (p.age >= 55 ? SICK.dieOld : SICK.die) * (1 - SICK.lessDeath * r.cover)) { s.people.splice(s.people.indexOf(p), 1); releaseKnight(s, p); died++; continue; }
+    p.sick -= Math.random() < r.cover ? 2 : 1; if (p.sick <= 0) delete p.sick;
+  }
+  if (died) logEv(s, died === 1 ? 'Someone died of a sickness.' : died + ' people died of sickness.', 'death');
+  if (s.people.length < SICK.fromPop || s.day < SICK.fromDay) return;
+  const res = s.res, winter = SEASONS[seasonIdx(s)].name === 'Winter', ease = 1 - SICK.lessSick * r.cover;
+  const chance = SICK.base * ease * (winter ? SICK.winter : 1) * (SEASONS[seasonIdx(s)].heat >= .5 && res.wood <= 0 ? SICK.cold : 1) * (res.food <= 0 ? SICK.hungry : 1) * (res.water <= 0 ? SICK.thirsty : 1);
+  for (const p of s.people) if (!p.sick && Math.random() < chance * (p.home < 0 ? SICK.homeless : 1)) p.sick = sickDays();
+  const F = SICK.fever;
+  if (season(s) === 'Summer' && s.people.length >= F.minPop && s.day - (s.last.fever ?? -999) >= F.cool && Math.random() < F.chance) {
+    s.last.fever = s.day; const N = s.size, first = s.people[Math.random() * s.people.length | 0];
+    const far = p => p.home < 0 || first.home < 0 ? 99 : Math.abs(p.home % N - first.home % N) + Math.abs((p.home / N | 0) - (first.home / N | 0));
+    let k = Math.max(3, Math.round(s.people.length * F.share * ease)), got = 0;
+    for (const p of s.people.slice().sort((a, b) => far(a) - far(b))) { if (got >= k) break; if (!p.sick) { p.sick = sickDays(); got++; } }
+    logEv(s, 'Summer fever is running from house to house: ' + got + ' people are sick.' + (r.cover >= 1 ? ' The apothecaries are on it.' : ''), 'warn');
+  }
+}
+function collapseTick(s) {
+  const bad = s.res.food <= 0 || s.res.water <= 0 || s.mood < COLLAPSE.mood;
+  s.collapse = Math.max(0, (s.collapse || 0) + (bad ? 1 : -COLLAPSE.recover));
+  const was = s.stage || 0;
+  if (!s.collapse) { s.stage = 0; s.stageSeen = 0; if (was) logEv(s, 'The village has recovered.', 'win'); return; }
+  if (s.collapse >= COLLAPSE.endAt) { s.abandoned = true; logEv(s, 'The last families packed their carts. The village is abandoned.', 'loss'); return 'lost'; }
+  const now = s.collapse >= COLLAPSE.finalAt ? 2 : s.collapse >= COLLAPSE.warnAt ? 1 : 0;
+  if (now > was) { s.stage = now; logEv(s, now === 1 ? 'Families are talking of leaving.' : 'The village is close to being abandoned.', 'warn'); }
+}
+const collapseCause = s => s.res.food <= 0 ? 'food' : s.res.water <= 0 ? 'water' : report(s).happy < COLLAPSE.mood ? 'mood' : '';   // today's mood, not yesterday's
+const aidDays = s => Math.max(0, (s.aidDay === undefined ? -COLLAPSE.aidWait : s.aidDay) + COLLAPSE.aidWait - s.day);   // days until aid can be asked again
+function sendAid(s) {
+  if (s.abandoned) return 'Too late'; if (!s.stage) return 'The village is not in danger'; if (aidDays(s)) return 'Help came too recently';
+  const A = COLLAPSE.aid, r = report(s); s.aidDay = s.day; s.res.gold += A.gold;
+  for (const k of ['wood', 'food', 'water']) s.res[k] = Math.min(r.cap, s.res[k] + A[k] + (k === 'wood' ? 0 : r.pop * 2));
+  logEv(s, 'The neighbouring abbey sent carts of food, water, timber and coin.', 'win'); return '';
+}
 function weatherTick(s) {
   const si = seasonIdx(s);
   if (s.weather) { if (--s.weather.left <= 0) { logEv(s, WEATHER[s.weather.k].name + ' has passed.', 'weather'); s.weather = null; } return; }
@@ -398,6 +505,7 @@ function resolveBattle(s) {
   const r = report(s), A = P.str * rand(.9, 1.1), D = r.defense, q = D / A, foe = 'An orc war-band';
   const kLost = f => removePeople(s, Math.min(r.knights, Math.round(A * f)), knightFilter(s));
   const tag = 'Defense ' + D.toFixed(1) + ' vs ' + A.toFixed(1) + '.';
+  if (q >= 1) beat(s);
   if (q >= 1.3) { const k = kLost(.05), g = Math.round(A * 4); s.res.gold += g; logEv(s, foe + ' broke on your lines. ' + tag + (k ? ' Lost ' + k + ' knights.' : '') + ' Spoils: ' + g + ' gold.', 'win'); }
   else if (q >= 1) { const k = kLost(.15); logEv(s, foe + ' was driven off. ' + tag + (k ? ' Lost ' + k + ' knights.' : ''), 'win'); }
   else if (q >= .6) { const k = kLost(.3), l = defeatLoot(s, .1 * mitig(q)); logEv(s, foe + ' fought through and looted. ' + tag + ' Lost ' + l.gold + ' gold, ' + l.food + ' food, ' + l.wood + ' wood.' + (k ? ' Lost ' + k + ' knights.' : ''), 'loss'); }
@@ -412,6 +520,7 @@ function resolveInvasion(s) {
   const r = report(s), A = P.str * rand(.9, 1.1), D = r.defense, q = D / A, foe = "A rival lord's army";
   const kLost = f => removePeople(s, Math.min(r.knights, Math.round(A * f * .5)), knightFilter(s));
   const tag = 'Defense ' + D.toFixed(1) + ' vs ' + A.toFixed(1) + '.';
+  if (q >= 1) beat(s);
   if (q >= 1.3) { const k = kLost(.05), g = Math.round(A * 6); s.res.gold += g; logEv(s, foe + ' broke on your walls. ' + tag + (k ? ' Lost ' + k + ' knights.' : '') + ' Ransom: ' + g + ' gold.', 'win'); }
   else if (q >= 1) { const k = kLost(.15), w = wreckArms(s, .15); logEv(s, foe + ' was beaten back, at a price. ' + tag + ' Battle wear: ' + w.lost + ' arms.' + (k ? ' Lost ' + k + ' knights.' : ''), 'win'); }
   else if (q >= .6) { const k = kLost(.3), w = wreckArms(s, .5), t = Math.round(s.res.gold * .1 * mitig(q)); s.res.gold -= t; disrupt(s, 15, .6); logEv(s, foe + ' breached the lines. ' + tag + ' Weapons smashed: ' + w.lost + ' arms, ' + w.k + ' knights disarmed. Tribute ' + t + ' gold. Trade roads cut for 15 days.' + (k ? ' Lost ' + k + ' knights.' : ''), 'loss'); }
@@ -421,11 +530,37 @@ function resolveInvasion(s) {
     logEv(s, foe + ' sacked the village. ' + tag + ' Armory emptied (' + w.lost + ' arms, ' + w.k + ' knights disarmed). Tribute ' + t + ' gold. Trade cut for 30 days. ' + d + ' villagers died' + (k ? ', ' + k + ' knights' : '') + (burned.trim() ? '; burned: ' + burned : '') + '.', 'loss');
   }
 }
+/* ---------- answering a raid warning: fight (default), pay tribute, or hide ---------- */
+const tributeCost = s => { const P = s.pending, R = RAID[P.type]; return Math.round(Math.max(P.str * R.tributeFlat, s.res.gold * R.tributeShare) * (1 + RAID.tributeRise * (s.tributes || 0))); };
+const hideBurns = s => s.pending.type === 'invasion' || s.raids >= 1;
+const hideShare = s => { const P = s.pending, R = RAID[P.type]; return P.type === 'orcs' && !s.raids ? R.firstHideLoot : R.hideLoot; };
+function raidWhy(s, plan) {
+  if (!s.pending) return 'No raiders in sight';
+  if (plan === 'tribute' && s.res.gold < tributeCost(s)) return 'Not enough gold';
+  return '';
+}
+function answerRaid(s, plan) {
+  const why = raidWhy(s, plan); if (why) return why;
+  const P = s.pending;
+  if (plan !== 'tribute') { P.plan = plan; return ''; }
+  const g = tributeCost(s); s.res.gold -= g; s.tributes = (s.tributes || 0) + 1;
+  if (P.type === 'orcs') s.raids++; else s.invasions = (s.invasions || 0) + 1;
+  s.pending = null; logEv(s, 'Paid ' + g + ' gold in tribute. ' + (P.type === 'orcs' ? 'The orcs' : "The rival lord's army") + ' turned back.', 'loss');
+  return '';
+}
+function resolveHide(s) {
+  const P = s.pending, R = RAID[P.type], f = hideShare(s), burns = hideBurns(s); s.pending = null;
+  if (P.type === 'orcs') s.raids++; else s.invasions = (s.invasions || 0) + 1;
+  const food = Math.round(s.res.food * f), wood = Math.round(s.res.wood * f); s.res.food -= food; s.res.wood -= wood;
+  const burned = burns ? burnSomething(s) : ''; if (R.cut) disrupt(s, R.cut, R.cutMult);
+  logEv(s, (P.type === 'orcs' ? 'Orcs' : "A rival lord's army") + ' ransacked the stores while everyone hid. No one died. Lost ' + food + ' food, ' + wood + ' wood.' + (burned ? ' Burned: ' + burned + '.' : '') + (R.cut ? ' Trade cut for ' + R.cut + ' days.' : ''), 'loss');
+}
+const beat = s => { s.tributes = Math.max(0, (s.tributes || 0) - 1); };   // winning a fight brings the next tribute price down
 function eventOk(s, k, r) { const R = EVENT_RULES[k]; return r.pop >= R.minPop && s.day >= R.minDay && s.day - (s.last[k] ?? -999) >= R.cool; }
 function threats(s, r) {
   const se = SEASONS[seasonIdx(s)], roll = (k, m = 1) => Math.random() < EVENT_RULES[k].chance * m, mark = k => s.last[k] = s.day;
   const blizzard = s.weather && s.weather.k === 'blizzard';
-  if (s.pending) { s.pending.eta = s.pending.day - s.day; if (s.day >= s.pending.day) (s.pending.type === 'orcs' ? resolveBattle : resolveInvasion)(s); }
+  if (s.pending) { s.pending.eta = s.pending.day - s.day; if (s.day >= s.pending.day) (s.pending.plan === 'hide' ? resolveHide : s.pending.type === 'orcs' ? resolveBattle : resolveInvasion)(s); }
   else if (!blizzard && eventOk(s, 'invasion', r) && roll('invasion')) {
     mark('invasion'); const str = (6 + s.day / 40 + r.pop / 50) * rand(.85, 1.15);
     s.pending = { type: 'invasion', day: s.day + EVENT_RULES.invasion.warn, str, eta: EVENT_RULES.invasion.warn };
@@ -456,6 +591,7 @@ function threats(s, r) {
   }
 }
 function step(s) {
+  if (s.abandoned) return 'lost';
   const res = s.res; weatherTick(s);
   if (s.day > 0 && s.day % CONFIG.yearDays === 0) s.people.forEach(p => p.age++);
   for (const p of s.people.slice()) if (p.age >= 60 && Math.random() < (p.age - 58) * .00012) { s.people.splice(s.people.indexOf(p), 1); }
@@ -477,14 +613,14 @@ function step(s) {
   if (res.food <= 0 && s.horses > 0) s.horses = Math.max(0, s.horses - Math.ceil(s.horses * .05));
   else if (s.horses > r.horseCap) s.horses -= Math.ceil((s.horses - r.horseCap) * .1);
   else if (r.horseCap && s.horses >= 2) { s.foal += s.horses * CONFIG.stableBreed * (s.done.farriery ? 1.4 : 1) * (se.name === 'Spring' ? 2 : 1); while (s.foal >= 1 && s.horses < r.horseCap) { s.horses++; s.foal--; } if (s.horses >= r.horseCap) s.foal = 0; }
-  researchTick(s);
+  researchTick(s); worksTick(s); sickTick(s, r);
   // people
   const pop = s.people.length, hungry = res.food <= 0, thirsty = res.water <= 0, cold = se.heat >= .5 && res.wood <= 0;
   s.mood = r.happy;
   if ((hungry || thirsty || cold) && pop > 4 && Math.random() < .3) { removePeople(s, 1); logEv(s, hungry ? 'Someone starved.' : thirsty ? 'Someone died of thirst.' : 'Someone froze.', 'death'); }
   const spare = r.housing - pop; let imm = 1; if (r.rate > .3) imm = 0; else if (r.rate > .2) imm = .3; else if (r.rate > .1) imm = .7;
   if (hungry || thirsty) s.growth -= .35; else if (r.happy < 35) s.growth -= .15; else if (r.rate > .3 && pop > 8) s.growth -= .05;
-  else if (spare > 0 && r.happy >= 50) s.growth += (.12 + (r.happy - 50) / 100) * imm;
+  else if (spare > 0 && r.happy >= 50) s.growth += (.12 + (r.happy - 50) / 100) * imm * growMult(s);
   while (s.growth >= 1) { s.growth--; if (s.people.length < r.housing) s.people.push(newPerson(s)); }
   while (s.growth <= -1) { s.growth++; if (s.people.length > 2) { if (!removePeople(s, 1, p => p.job < 0)) removePeople(s, 1, p => !(p.job >= 0 && s.tiles[p.job].b === 'barracks')); } }
   // crime
@@ -494,6 +630,7 @@ function step(s) {
   threats(s, r);
   s.delta = {}; for (const k in res) s.delta[k] = res[k] - before[k];
   s.day++;
+  if (collapseTick(s) === 'lost') return 'lost';
   if (!s.won && r.n.keep && s.people.length >= CONFIG.winPopulation) { s.won = true; return 'win'; }
 }
 
@@ -522,7 +659,7 @@ function upgrade(s, x, y) { const t = tileAt(s, x, y); if (!t || !t.b) return 'N
 function demolish(s, x, y) {
   const t = tileAt(s, x, y); if (!t) return 'Off the map';
   if (t.b === 'hall') return 'The town hall stays';
-  if (t.b) { const half = {}; for (const [k, v] of Object.entries(BUILDINGS[t.b].cost)) half[k] = v; for (let l = 1; l < t.l; l++) for (const [k, v] of Object.entries(upCost(t.b, l))) half[k] = (half[k] || 0) + v; for (const k in half) s.res[k] += Math.floor(half[k] / 2); t.b = null; t.l = 1; assign(s); return ''; }
+  if (t.b) { const half = {}; for (const [k, v] of Object.entries(BUILDINGS[t.b].cost)) half[k] = v; for (let l = 1; l < t.l; l++) for (const [k, v] of Object.entries(upCost(t.b, l))) half[k] = (half[k] || 0) + v; for (const k in half) s.res[k] += Math.floor(half[k] / 2); if (t.b === 'stable') s.horses = Math.max(0, s.horses - 3); t.b = null; t.l = 1; assign(s); return ''; }
   if (t.t === 'forest') { if (s.res.gold < 5) return 'Clearing costs 5 gold'; s.res.gold -= 5; s.res.wood += 12; t.t = 'grass'; return ''; }
   return 'Nothing to clear';
 }
@@ -541,11 +678,27 @@ function researchTick(s) {
   if (!s.rs) return null; s.rs.left -= researchSpeed(s); if (s.rs.left > 0) return null;
   const id = s.rs.id; s.done[id] = true; s.rs = null; logEv(s, 'Discovery: ' + TECHS[id].name + '. ' + TECHS[id].note, 'tech'); return id;
 }
+function workWhy(s, id) {
+  if (!s.done.masonry) return 'Research Masonry first';
+  const lv = workLv(s, id); if (lv >= STAGES.length) return 'Complete';
+  if (s.wk) return s.wk.id === id ? 'Being built' : 'Masons are busy with the ' + WORKS[s.wk.id].name.toLowerCase();
+  const c = STAGES[lv]; if (s.people.length < c.pop) return 'Needs ' + c.pop + ' people';
+  const short = ['gold', 'stone'].filter(k => s.res[k] < c[k]); return short.length ? 'Not enough ' + short.join(' or ') : '';
+}
+function startWork(s, id) { if (workWhy(s, id)) return false; const c = STAGES[workLv(s, id)]; pay(s, { gold: c.gold, stone: c.stone }); s.wk = { id, left: c.days, total: c.days }; return true; }
+function worksTick(s) {
+  if (!s.wk || --s.wk.left > 0) return;
+  const id = s.wk.id; s.works = { ...s.works, [id]: workLv(s, id) + 1 }; s.wk = null;
+  logEv(s, WORKS[id].name + ': stage ' + s.works[id] + ' of ' + STAGES.length + ' finished.', 'tech');
+}
+// buy up to k stone through a market, limited by gold and storage room; returns how much arrived
+function buyStone(s, k) { const r = report(s); if (!r.n.market) return 0; const n = Math.max(0, Math.floor(Math.min(k, r.cap - s.res.stone, s.res.gold / STONE_PRICE))); s.res.gold -= n * STONE_PRICE; s.res.stone += n; return n; }
 function buyHorse(s, k) { const r = report(s); let b = 0; while (b < k && s.horses < r.horseCap && s.res.gold >= CONFIG.horseBuy) { s.res.gold -= CONFIG.horseBuy; s.horses++; b++; } return b; }
 
 </script>
 
 <script id="art">
+
 /* ===== art_core.js: pixel buffer, colour helpers, face/roof shaders, steampunk props. 1 art pixel = 1 world pixel. ===== */
 const PX = 1, TW = 128, TH = 64;              // tile = 128 x 64 art pixels
 const BW = 192, BH = 240, BAX = 96, BAY = 192;   // building sprite canvas and tile-centre anchor
@@ -778,15 +931,26 @@ function treeSprite(kind, si, v) {
     if (kind === 2) { lantern(pc, 47, 52); pc.line(46, 43, 46, 47, '#2a2a2e'); gear(pc, 28, 70, 4, 6, '#c9962c', v); pipe(pc, [[24, 82], [24, 72], [33, 66]], 3, '#c4743c'); }
   }, true);
 }
-/* ---- rocks with copper ore veins: 68 x 52, base centre (34, 46) ---- */
+/* ---- rocks: faceted boulder clusters with copper ore and crystal, 68 x 52, base centre (34, 46) ---- */
+function boulder(pc, cx, by, w, h, seed, ore) {
+  const o = [[cx - w * .5, by - h * .1], [cx - w * .42, by - h * .62], [cx - w * .12, by - h], [cx + w * .3, by - h * .92], [cx + w * .5, by - h * .5], [cx + w * .44, by - h * .05], [cx, by + h * .06]];
+  const ridge = cx + w * (.05 + (seed % 3) * .06), topY = by - h * (.5 + (seed % 2) * .08);
+  pc.poly(o, (x, y) => {
+    let c = y < topY - (x - cx) * .22 ? '#cbc5ba' : x < ridge ? '#a29c91' : '#716b63'; c = K(c);
+    const n = h2(x >> 1, y >> 1, seed + 3); if (n > .86) c = sh(c, 1.14); else if (n < .12) c = sh(c, .82);
+    if (y < by - h * .75 && h2(x >> 2, y >> 2, seed) > .6) c = mix(c, '#7a9a52', .5);   // moss on top
+    return c; });
+  pc.line(ridge, topY, ridge - 2, by + 2, '#4c4740'); pc.line(cx - w * .3, by - h * .35, ridge, topY + 2, '#5a554e'); pc.line(ridge + 3, topY + 4, cx + w * .35, by - h * .3, '#5a554e');
+  if (ore) for (let i = 0; i < 9; i++) { const tt = i / 8, x = cx - w * .3 + tt * w * .38 + (i % 2), y = by - h * .25 - tt * h * .28 + Math.sin(tt * 6) * 2; pc.set(x, y, '#e08a30'); pc.set(x + 1, y, '#b8601e'); pc.set(x, y - 1, i % 3 ? '#f2b25c' : '#ffd98a'); }
+}
 function rockSprite(v) {
   return spr('r_' + v, 68, 52, pc => {
-    const sets = [[[6, 40], [12, 22], [28, 10], [48, 14], [58, 30], [56, 44], [24, 46]], [[4, 38], [16, 24], [32, 18], [52, 22], [62, 38], [52, 48], [16, 48]], [[8, 42], [18, 18], [34, 6], [54, 16], [60, 34], [56, 46], [20, 48]]][v % 3], c = (pa, pb, pc2) => pa;
-    const cx = 34, cy = 30;
-    pc.poly(sets, (x, y) => { const dx = (x + .5 - cx) / 30, dy = (y + .5 - cy) / 20, l = -(dx * .5 + dy * .9); let col = l > .25 ? '#b9b3a8' : l > -.2 ? '#928c82' : '#6d675f'; col = K(col); const n = h2(x >> 1, y >> 1, 4 + v); if (n > .85) col = sh(col, 1.16); else if (n < .12) col = sh(col, .8); if (dy < -.35 && h2(x >> 2, y >> 2, 7) > .55) col = mix(col, '#6d8a4c', .5); return col; });
-    pc.line(sets[1][0] + 4, sets[1][1] + 10, cx, cy + 4, '#4c4740'); pc.line(cx + 6, cy - 4, cx + 14, cy + 8, '#4c4740'); pc.line(cx - 8, cy + 10, cx - 2, cy + 18, '#5a554e');
-    for (let i = 0; i < 9; i++) { const t = i / 8, x = 20 + t * 20 + (i % 2), y = 18 + t * 14; if (pc.on(x, y)) { pc.set(x, y, '#d9802c'); pc.set(x + 1, y, '#b8601e'); if (i % 3 === 0) pc.set(x, y - 1, '#f2b25c'); } }
-    for (let i = 0; i < 4; i++) { const x = 38 + h2(i, v, 33) * 14 | 0, y = 26 + h2(i, v, 34) * 10 | 0; if (pc.on(x, y)) { pc.set(x, y, '#4fa58a'); pc.set(x + 1, y, '#3a8a72'); } }
+    const k = v % 3;
+    pc.ellipse(34, 46, 30, 6, '#3a3a30', 70);
+    if (k === 0) { boulder(pc, 40, 46, 34, 30, 1, true); boulder(pc, 17, 47, 24, 20, 2, false); boulder(pc, 52, 48, 14, 12, 3, false); }
+    else if (k === 1) { boulder(pc, 30, 46, 40, 36, 4, true); boulder(pc, 54, 48, 20, 16, 5, false); }
+    else { boulder(pc, 22, 46, 26, 24, 6, false); boulder(pc, 46, 47, 30, 28, 7, true); boulder(pc, 34, 49, 16, 12, 8, false); }
+    for (const [x, y, c] of [[14 + k * 5, 30, '#7fe0d8'], [46 - k * 4, 22, '#ffd98a'], [34, 18 + k * 2, '#7fe0d8']]) { pc.line(x, y + 7, x, y, c); pc.line(x + 1, y + 7, x + 1, y + 2, sh(c, .7)); pc.set(x, y - 1, '#ffffff'); }
   }, true);
 }
 
@@ -834,7 +998,7 @@ const BUILD_ART = {
     pc.ellipse(cx, cy + 2, 16, 7.5, '#1d3a52'); pc.ellipse(cx - 1, cy + 3, 12, 5, '#2f6a94'); pc.line(cx - 8, cy + 3, cx - 3, cy + 3, '#bfe3f2');
     for (const x of [cx - 19, cx + 19]) { pc.rect(x - 2, cy - 36, 4, 40, '#6a4428'); pc.rect(x - 2, cy - 36, 1, 40, '#8a6038'); }
     pc.line(cx - 19, cy - 34, cx + 19, cy - 34, '#4a301c'); pc.poly([[cx - 26, cy - 31], [cx, cy - 48], [cx + 26, cy - 31], [cx, cy - 38]], o.si === 3 ? '#e8f0f2' : '#a8553a'); pc.poly([[cx - 26, cy - 31], [cx, cy - 38], [cx + 26, cy - 31], [cx, cy - 35]], '#7a3a28');
-    pc.rect(cx - 1, cy - 33, 2, 14, '#3a2a1c'); gear(pc, cx, cy - 22, 6, 8, '#c9962c', o.f || 0); pc.rect(cx - 4, cy - 12, 8, 7, '#8a5a32'); pc.rect(cx - 4, cy - 12, 8, 2, '#4a4a50');
+    pc.rect(cx - 1, cy - 33, 2, 14, '#3a2a1c'); gear(pc, cx, cy - 22, 6, 8, '#c9962c', (o.f || 0) * Math.PI / 16); pc.rect(cx - 4, cy - 12, 8, 7, '#8a5a32'); pc.rect(cx - 4, cy - 12, 8, 2, '#4a4a50');
     pipe(pc, [[cx + 19, cy - 8], [cx + 28, cy - 2], [cx + 28, cy + 8]], 3, '#c4743c');
   },
   farm(pc, o) {
@@ -905,7 +1069,7 @@ const BUILD_ART = {
 };
 function buildingSprite(id, t, si, frame) {
   const o = { v: t ? t.v : .3, si, f: frame || 0 };
-  const key = 'b_' + id + (id === 'cottage' ? (o.v < .5 ? 'a' : 'b') : '') + (id === 'cottage' || id === 'manor' || id === 'farm' || id === 'lumber' || id === 'quarry' || id === 'store' || id === 'oilpress' || id === 'mill' || id === 'hall' || id === 'scribe' || id === 'market' || id === 'chapel' || id === 'tavern' || id === 'smithy' || id === 'stable' || id === 'wainwright' || id === 'barracks' || id === 'armory' || id === 'keep' ? '_s' + (si === 3 ? 3 : 0) + (si === 2 ? 'a' : '') : '') + (id === 'farm' ? si : '') + (id === 'mill' ? '_f' + (frame & 7) : '');
+  const key = 'b_' + id + (id === 'cottage' ? (o.v < .5 ? 'a' : 'b') : '') + (id === 'cottage' || id === 'manor' || id === 'farm' || id === 'lumber' || id === 'quarry' || id === 'store' || id === 'oilpress' || id === 'mill' || id === 'hall' || id === 'scribe' || id === 'market' || id === 'chapel' || id === 'tavern' || id === 'smithy' || id === 'stable' || id === 'wainwright' || id === 'barracks' || id === 'armory' || id === 'keep' ? '_s' + (si === 3 ? 3 : 0) + (si === 2 ? 'a' : '') : '') + (id === 'farm' ? si : '') + (id === 'mill' || id === 'well' || id === 'hall' ? '_f' + ((frame || 0) & 7) : '');
   const fn = BUILD_ART[id] || (pc => { box(pc, BAX, BAY, 36, 36, 'plaster', {}); });
   return spr(key, BW, BH, pc => fn(pc, o), true);
 }
@@ -925,10 +1089,10 @@ Object.assign(BUILD_ART, {
     const T = box(pc, BAX + 2, BAY - 34, 17, 78, 'stone', { base: stoneCol(o.si) }), TR = FR(T), TL = FL(T);
     const cf = fp(TR, 8.5, 62); pc.disc(cf[0], cf[1], 9, '#2a1c12'); pc.disc(cf[0], cf[1], 8, '#f4ead0'); pc.ring(cf[0], cf[1], 8.5, 1.6, '#c9962c');
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; pc.set(cf[0] + Math.cos(a) * 6.4, cf[1] + Math.sin(a) * 6.4, '#4a3a2a'); }
-    const ph = (o.f || 0) * .1 + o.v * 6; pc.line(cf[0], cf[1], cf[0] + Math.cos(ph) * 6, cf[1] + Math.sin(ph) * 6, '#2a1c12'); pc.line(cf[0], cf[1], cf[0] + Math.cos(ph * 12) * 4, cf[1] + Math.sin(ph * 12) * 4, '#2a1c12'); pc.set(cf[0], cf[1], '#c9962c');
+    const ph = o.v * 6; pc.line(cf[0], cf[1], cf[0] + Math.cos(ph) * 6, cf[1] + Math.sin(ph) * 6, '#2a1c12'); pc.line(cf[0], cf[1], cf[0] + Math.cos(ph * 12) * 4, cf[1] + Math.sin(ph * 12) * 4, '#2a1c12'); pc.set(cf[0], cf[1], '#c9962c');
     win(pc, TL, 5, 40, 7, 14, { arch: true, shutters: false }); win(pc, TL, 5, 20, 7, 10, { shutters: false });
     const ap = pyramid(pc, BAX + 2, BAY - 34, 17, 78, 30, 'copper', {});
-    pc.disc(ap[0], ap[1] - 2, 3, '#f2c24a'); pc.line(ap[0], ap[1] - 2, ap[0], ap[1] - 14, '#c9962c'); flag(pc, ap[0], ap[1] - 12, '#e8b844'); gear(pc, ap[0] - 22, ap[1] + 26, 5, 8, '#c9962c', 0);
+    pc.disc(ap[0], ap[1] - 2, 3, '#f2c24a'); pc.line(ap[0], ap[1] - 2, ap[0], ap[1] - 14, '#c9962c'); flag(pc, ap[0], ap[1] - 12, '#e8b844'); gear(pc, ap[0] - 22, ap[1] + 26, 5, 8, '#c9962c', (o.f || 0) * Math.PI / 16);
     const G = box(pc, BAX, BAY + 6, 52, 36, 'stone', { base: stoneCol(o.si) }), L = FL(G), R = FR(G);
     for (const u of [8, 24, 40]) win(pc, L, u, 14, 7, 14, { arch: true, shutters: false, frame: '#8d7e6a' });
     door(pc, R, 18, 16, 26, '#4a3020', { bands: true }); for (const u of [6, 38]) win(pc, R, u, 14, 7, 14, { arch: true, shutters: false, frame: '#8d7e6a' });
@@ -1037,17 +1201,20 @@ Object.assign(BUILD_ART, {
     for (let i = 0; i < 4; i++) { const x = BAX - 34 + i * 5, y = BAY + 26 + i * 2.5; pc.line(x, y, x - 1, y - 18, '#5a3a22'); pc.disc(x - 1, y - 20, 2, '#b8b8c0'); } pc.rect(BAX - 40, BAY + 26, 22, 2, '#5a3a22'); lantern(pc, BAX + 4, BAY - 2); if (o.si === 3) snowDots(pc, [[BAX, BAY - 48, 10]]);
   },
   keep(pc, o) {
-    groundShadow(pc, BAX, BAY, 60, 95);
+    groundShadow(pc, BAX, BAY, 62, 95);
     const SC = stoneCol(o.si), sc2 = o.si === 3 ? '#d4dcde' : '#aaa090';
-    const T = box(pc, BAX, BAY - 34, 20, 92, 'stone', { base: SC }); { const ap = pyramid(pc, BAX, BAY - 34, 20, 92, 34, 'slate', { base: '#35567f' }); pc.line(ap[0], ap[1], ap[0], ap[1] - 12, '#3a2a1c'); flag(pc, ap[0], ap[1] - 10, '#e8b844'); const cf = fp(FR(T), 10, 70); pc.disc(cf[0], cf[1], 7, '#f4ead0'); pc.ring(cf[0], cf[1], 7.4, 1.4, '#c9962c'); pc.line(cf[0], cf[1], cf[0] + 3, cf[1] - 3, '#2a1c12'); win(pc, FL(T), 6, 46, 7, 14, { arch: true, shutters: false, frame: '#8d7e6a' }); }
-    const G = box(pc, BAX, BAY + 4, 52, 58, 'stone', { base: SC }), L = FL(G), R = FR(G);
-    flatTop(pc, G, 58, 'slate', { base: '#4a4852' }); merlons(pc, G, 58, sc2);
-    for (const u of [8, 24, 40]) { win(pc, L, u, 36, 6, 12, { arch: true, shutters: false, frame: '#8d7e6a' }); win(pc, L, u, 12, 5, 9, { shutters: false }); }
-    { const dp = [fp(R, 14, 0), fp(R, 38, 0), fp(R, 38, 26), fp(R, 26, 36), fp(R, 14, 26)]; pc.poly([fp(R, 11, 0), fp(R, 41, 0), fp(R, 41, 28), fp(R, 26, 40), fp(R, 11, 28)], '#6a6a72'); pc.poly(dp, (x, y) => { const u = x - R.P[0]; return (u % 5 < 1) ? '#2a1c12' : sh('#4a3020', .9 + h2(u | 0, y, 4) * .2); }); for (let k = 0; k < 4; k++) { const a = fp(R, 14, 4 + k * 6), b = fp(R, 38, 4 + k * 6); if (k % 2 == 0) pc.line(a[0], a[1], b[0], b[1], '#2a2a2e'); } }
-    for (const u of [4, 44]) win(pc, R, u, 36, 6, 12, { arch: true, shutters: false, frame: '#8d7e6a' }); for (const u of [4, 44]) win(pc, R, u, 12, 5, 9, { shutters: false });
-    for (const [x, y] of [[-52, 2], [52, 2]]) { const S = box(pc, BAX + x * .72, BAY + y + 2 + (x > 0 ? 0 : 0), 14, 76, 'stone', { base: SC }); pyramid(pc, BAX + x * .72, BAY + y + 2, 14, 76, 24, 'slate', { base: '#35567f' }); win(pc, FL(S), 4, 52, 5, 10, { shutters: false }); }
-    banner(pc, BAX - 38, BAY - 12, '#b8402e', 18); banner(pc, BAX + 40, BAY - 12, '#2e5a9a', 18);
-    gear(pc, BAX - 24, BAY - 58, 6, 8, '#c9962c', o.v * 3); pipe(pc, [[BAX - 24, BAY - 52], [BAX - 30, BAY - 30], [BAX - 44, BAY - 14]], 3, '#c4743c'); lantern(pc, BAX - 12, BAY + 22); lantern(pc, BAX + 40, BAY + 14); if (o.si === 3) snowDots(pc, [[BAX, BAY - 100, 8]]);
+    const T = box(pc, BAX, BAY - 30, 26, 104, 'stone', { base: SC }); { const ap = pyramid(pc, BAX, BAY - 30, 26, 104, 36, 'slate', { base: '#35567f' }); pc.line(ap[0], ap[1], ap[0], ap[1] - 14, '#3a2a1c'); flag(pc, ap[0], ap[1] - 12, '#e8b844'); const cf = fp(FR(T), 13, 78); pc.disc(cf[0], cf[1], 8, '#f4ead0'); pc.ring(cf[0], cf[1], 8.4, 1.6, '#c9962c'); pc.line(cf[0], cf[1], cf[0] + 3, cf[1] - 4, '#2a1c12'); pc.line(cf[0], cf[1], cf[0] - 3, cf[1], '#2a1c12'); win(pc, FL(T), 9, 50, 8, 16, { arch: true, shutters: false, frame: '#8d7e6a' }); win(pc, FL(T), 9, 28, 7, 10, { shutters: false }); gear(pc, ap[0] + 14, ap[1] + 30, 6, 8, '#c9962c', o.v * 3); }
+    const G = box(pc, BAX, BAY + 6, 56, 52, 'stone', { base: SC }), L = FL(G), R = FR(G);
+    flatTop(pc, G, 52, 'slate', { base: '#4a4852' }); merlons(pc, G, 52, sc2);
+    for (const u of [8, 26, 44]) { win(pc, L, u, 30, 7, 14, { arch: true, shutters: false, frame: '#8d7e6a' }); win(pc, L, u, 10, 6, 10, { shutters: false }); }
+    pc.poly([fp(R, 12, 0), fp(R, 44, 0), fp(R, 44, 30), fp(R, 28, 44), fp(R, 12, 30)], '#6a6a72');
+    pc.poly([fp(R, 15, 0), fp(R, 41, 0), fp(R, 41, 28), fp(R, 28, 40), fp(R, 15, 28)], (x, y) => { const u = x - R.P[0]; return (u % 5 < 1) ? '#2a1c12' : sh('#4a3020', .9 + h2(u | 0, y, 4) * .2); });
+    for (let k = 0; k < 5; k++) { const a = fp(R, 15, 3 + k * 6), c = fp(R, 41, 3 + k * 6); if (k % 2 === 0) pc.line(a[0], a[1], c[0], c[1], '#2a2a2e'); }
+    pc.poly([fp(R, 20, 44), fp(R, 36, 44), fp(R, 28, 50)], '#c9962c'); gear(pc, fp(R, 28, 38)[0], fp(R, 28, 38)[1], 5, 8, '#f2c24a', 0);
+    for (const u of [5, 47]) win(pc, R, u, 34, 6, 12, { arch: true, shutters: false, frame: '#8d7e6a' });
+    for (const sgn of [-1, 1]) { const tx = BAX + sgn * 52, S2 = box(pc, tx, BAY + 4, 12, 78, 'stone', { base: SC }); pyramid(pc, tx, BAY + 4, 12, 78, 26, 'slate', { base: '#35567f' }); win(pc, sgn < 0 ? FL(S2) : FR(S2), 4, 54, 5, 10, { shutters: false }); merlons(pc, S2, 78, sc2); }
+    banner(pc, BAX - 38, BAY - 4, '#b8402e', 20); banner(pc, BAX + 40, BAY - 4, '#2e5a9a', 20);
+    pipe(pc, [[BAX - 22, BAY - 56], [BAX - 30, BAY - 30], [BAX - 46, BAY - 10]], 3, '#c4743c'); lantern(pc, BAX - 14, BAY + 26); lantern(pc, BAX + 42, BAY + 16); if (o.si === 3) snowDots(pc, [[BAX, BAY - 108, 8]]);
   }
 });
 
@@ -1098,6 +1265,8 @@ function roleOf(p, tiles) {
 }
 
 
+
+
 </script>
 
 <script id="ui">
@@ -1106,26 +1275,22 @@ const cv = $('c'), g = cv.getContext('2d');
 const KEY = 'oakmere-v2', GKEY = 'oakmere-gen', MKEY = 'oakmere-menu';
 let S, rep, tool = null, speed = 1, cam = { x: 0, y: 0, z: 1 }, hover = null, armed = null, drawer = null, sel = null, cat = 'home', menuOpen = false;
 let msgs = [], acc = 0, walkers = [], confirmNew = false, seenSeq = 0, dirty = false, panelHtml = '', panelMode = '', pressing = false, gen = { ...CONFIG.gen }, byId = new Map(), fx = [];
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const mem = {};   // used when the browser will not keep storage
+const store = { get(k) { try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) {} return mem[k] ?? null; }, set(k, v) { mem[k] = String(v); try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) {} } };
 const NAMES = { gold: 'gold', wood: 'wood', stone: 'stone', know: 'knowledge', food: 'food' };
 const ABBR = { gold: 'g', wood: 'w', stone: 's', know: 'k' };
 const costHtml = (c, bad) => Object.entries(c).map(([k, v]) => `<span${S && S.res[k] < v ? ' class="short"' : ''}>${v}${ABBR[k] || k}</span>`).join(' ') || 'free';
 function upFx(id, l) { const B = BUILDINGS[id], p = [], r = (a) => Math.round((a[l] / a[l - 1] - 1) * 100);
   if (B.out) p.push('output +' + r(LV.out) + '%'); if (B.housing) p.push('homes ' + Math.round(B.housing * LV.house[l - 1]) + ' to ' + Math.round(B.housing * LV.house[l]));
-  if (B.jobs) p.push('jobs ' + Math.round(B.jobs * LV.jobs[l - 1]) + ' to ' + Math.round(B.jobs * LV.jobs[l])); if (/^(store|stable)$/.test(id)) p.push('capacity +' + r(LV.cap) + '%'); if (B.upkeep) p.push('upkeep +' + r(LV.upkeep) + '%'); return p.join(', '); }
+  if (B.jobs) p.push('jobs ' + Math.round(B.jobs * LV.jobs[l - 1]) + ' to ' + Math.round(B.jobs * LV.jobs[l])); if (/^(store|stable|apothecary)$/.test(id)) p.push('capacity +' + r(LV.cap) + '%'); if (B.upkeep) p.push('upkeep +' + r(LV.upkeep) + '%'); return p.join(', '); }
 const costText = c => Object.entries(c).map(([k, v]) => v + ' ' + NAMES[k]).join(', ') || 'Free';
 const CATS = [['home', 'Homes'], ['land', 'Land'], ['craft', 'Craft'], ['trade', 'Trade'], ['horse', 'Horses'], ['guard', 'Guard']];
 
 function say(m, kind) { msgs.push({ m, kind: kind || '', t: performance.now() }); msgs = msgs.slice(-4); }
-function load(data) {
-  S = data;
-  if (!S) { try { const j = JSON.parse(store.get(KEY)); if (j && j.v === 2 && j.people) S = j; } catch (e) {} }
-  try { const g2 = JSON.parse(store.get(GKEY)); if (g2) gen = { ...gen, ...g2 }; } catch (e) {}
-  if (!S) { S = newGame(null, gen); say('Welcome, steward. Your people need food, water and homes.'); }
-  seenSeq = S.seq; rep = report(S); index(); techSeen = new Set(Object.keys(S.done));
-}
+const seenNow = () => new Set([...Object.keys(S.done), ...workKeys()]);
+const workKeys = () => Object.keys(S.works || {}).flatMap(id => Array.from({ length: S.works[id] }, (_, i) => 'work:' + id + ':' + (i + 1)));
 const index = () => { byId = new Map(S.people.map(p => [p.id, p])); };
-function flush() { if (!dirty) return; store.set(KEY, JSON.stringify(S)); dirty = false; }
+function flush() { if (!dirty || !slot) return; store.set(slotKey(slot), JSON.stringify(S)); dirty = false; }
 setInterval(flush, 4000); addEventListener('pagehide', flush);
 
 /* ---------- camera ---------- */
@@ -1138,6 +1303,18 @@ function pick(px, py) {
   const x = Math.floor((wx / (TW / 2) + wy / (TH / 2)) / 2 + .5), y = Math.floor((wy / (TH / 2) - wx / (TW / 2)) / 2 + .5);
   return tileAt(S, x, y) ? { x, y } : null;
 }
+const alphaCache = new WeakMap();
+function alphaAt(cv2, x, y) {
+  if (x < 0 || y < 0 || x >= cv2.width || y >= cv2.height) return 0;
+  let d = alphaCache.get(cv2); if (!d) { try { d = cv2.getContext('2d').getImageData(0, 0, cv2.width, cv2.height).data; } catch (e) { d = false; } alphaCache.set(cv2, d); }
+  return d ? d[((y | 0) * cv2.width + (x | 0)) * 4 + 3] : 255;
+}
+function pickBuilding(px, py) {   // the building whose drawn pixels are under the tap, so a roof selects its own house and not the tile behind it
+  const wx = (px - cv.clientWidth / 2) / cam.z + cam.x, wy = (py - cv.clientHeight / 2) / cam.z + cam.y, p = pick(px, py); if (!p) return null;
+  const c = []; for (let dx = 0; dx <= 3; dx++) for (let dy = 0; dy <= 3; dy++) c.push([p.x + dx, p.y + dy]); c.sort((a, b) => (b[0] + b[1]) - (a[0] + a[1]));
+  for (const [x, y] of c) { const t = tileAt(S, x, y); if (!t || !t.b || t.b === 'road') continue; const [cx, cy] = iso(x, y); if (alphaAt(buildingSprite(t.b, t, seasonIdx(S), 0), wx - cx + BAX, wy - cy + BAY) > 40) return { x, y }; }
+  return p.x != null && tileAt(S, p.x, p.y).b ? p : null;
+}
 function toScreen(wx, wy) { const [ix, iy] = iso(wx, wy); return [(ix - cam.x) * cam.z + cv.clientWidth / 2, (iy - cam.y) * cam.z + cv.clientHeight / 2]; }
 
 /* ---------- drawing (pixel-art sprites from art.js) ---------- */
@@ -1148,7 +1325,32 @@ function nbMask(x, y, f) { let m = 0; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach
 function roadMask(x, y) { let m = 0; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], i) => { const t = tileAt(S, x + dx, y + dy); if (t && t.b) m |= 1 << i; }); return m; }
 function drawBuilding(id, cx, cy, t, x, y, frame) {
   if (id === 'road') { blit(g, roadSprite(x != null ? roadMask(x, y) : 0), cx, cy, ...ANCH.ground); return; }
-  blit(g, buildingSprite(id, t, seasonIdx(S), frame), cx, cy, BAX, BAY);
+  const s = buildingSprite(id, t, seasonIdx(S), frame); blit(g, s, cx, cy, BAX, BAY); return s;
+}
+/* ---------- build, upgrade and demolish effects (world-space pixel particles) ---------- */
+let parts = [];
+function fxAt(kind, x, y) {
+  const [cx, cy] = iso(x, y), R = Math.random, add = o => { if (parts.length < 260) parts.push(Object.assign({ life: 0 }, o)); };
+  if (kind === 'place') for (let i = 0; i < 16; i++) { const a = R() * 6.283, s = 18 + R() * 40; add({ x: cx + Math.cos(a) * 20, y: cy + Math.sin(a) * 9, vx: Math.cos(a) * s * .5, vy: Math.sin(a) * s * .25 - 14 - R() * 16, g: 6, max: .6 + R() * .4, c: i % 3 ? '#d8c9a4' : '#a99a78', r: 3 + R() * 4, k: 'dust' }); }
+  if (kind === 'upgrade') { add({ x: cx, y: cy, vx: 0, vy: 0, g: 0, max: .8, c: '#e8b844', r: 0, k: 'ring' }); for (let i = 0; i < 26; i++) add({ x: cx + (R() - .5) * 70, y: cy + (R() - .5) * 28, vx: (R() - .5) * 16, vy: -30 - R() * 60, g: -4, max: .8 + R() * .7, c: i % 2 ? '#ffe7a0' : '#e8b844', r: 2 + R() * 3, k: 'spark' }); }
+  if (kind === 'demolish') for (let i = 0; i < 24; i++) { const a = R() * 6.283, s = 30 + R() * 70; add({ x: cx + Math.cos(a) * 14, y: cy - 10 + Math.sin(a) * 6, vx: Math.cos(a) * s * .6, vy: -50 - R() * 70, g: 260, max: .7 + R() * .5, c: ['#8d8880', '#6a4428', '#b19a78', '#a8553a'][i % 4], r: 3 + R() * 3, k: 'chunk' }); }
+}
+function drawFx(dt) {
+  parts = parts.filter(p => (p.life += dt) < p.max);
+  for (const p of parts) {
+    p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const f = 1 - p.life / p.max;
+    if (p.k === 'ring') { g.strokeStyle = p.c; g.globalAlpha = f; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x, p.y, 30 + p.life * 90, 15 + p.life * 45, 0, 0, 7); g.stroke(); g.globalAlpha = 1; continue; }
+    g.globalAlpha = p.k === 'dust' ? f * .8 : Math.min(1, f * 1.6); g.fillStyle = p.c; const r = Math.round(p.k === 'dust' ? p.r * (1 + p.life * 1.5) : p.r); g.fillRect(Math.round(p.x - r / 2), Math.round(p.y - r / 2), r, r); g.globalAlpha = 1;
+  }
+}
+/* slow day/night light: one cycle every 4 minutes of real time, a soft multiply tint (can be switched off in Realm) */
+const DN_CYCLE = 240, dnOn = () => store.get('oakmere-dn') !== '0';
+const daylight = () => Math.max(0, Math.min(1, Math.sin((performance.now() / 1000 % DN_CYCLE) / DN_CYCLE * 6.2832) * 1.6 + .5));   // 1 is noon, 0 is night
+function dayNight(W, H) {
+  if (!dnOn()) return; const t = daylight();
+  if (t > .97) return; const w = (1 - Math.abs(t - .5) * 2) * .5, mixc = (a, b, k) => Math.round(a + (b - a) * k);
+  let r = mixc(150, 255, t), gg = mixc(165, 255, t), b = mixc(215, 255, t); r = mixc(r, 255, w); gg = mixc(gg, 214, w); b = mixc(b, 170, w);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${r},${gg},${b})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
 }
 function draw(dt) {
   const d = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
@@ -1168,18 +1370,20 @@ function draw(dt) {
     if (y === N - 1) poly([[cx - TW / 2, cy], [cx, cy + TH / 2], [cx, cy + TH / 2 + 24], [cx - TW / 2, cy + 24]], '#3a2a1d');
     if (t.b === 'road') drawBuilding('road', cx, cy, t, x, y);
   }
+  if (tutSpot && S.tut !== undefined && tool === tutStep().build) { const [cx, cy] = iso(tutSpot.x, tutSpot.y), a = .45 + .35 * Math.sin(now / 180); poly(diamond(cx, cy), `rgba(255,224,110,${a})`); g.strokeStyle = '#fff3c0'; g.lineWidth = 5; g.beginPath(); diamond(cx, cy, 1.15).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); }
   if (sel && sel.x != null) { const [cx, cy] = iso(sel.x, sel.y); g.strokeStyle = '#e8b844'; g.lineWidth = 4; g.beginPath(); diamond(cx, cy, 1).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); }
   const prev = hover && tool && tool !== 'clear';
   if (hover) { const [cx, cy] = iso(hover.x, hover.y); const bad = tool && tool !== 'clear' ? whyNot(S, tool, hover.x, hover.y) : ''; poly(diamond(cx, cy), bad ? '#e06a5599' : '#ffffff55'); }
+  lightsBegin(cv.width, cv.height, g.getTransform());
   const wb = []; for (const w of walkers) { const k = Math.max(0, Math.min(2 * N - 2, Math.round(w.x + w.y))); (wb[k] || (wb[k] = [])).push(w); }
   for (let dd = 0; dd <= 2 * N - 2; dd++) {
     for (let x = Math.max(0, dd - N + 1); x <= Math.min(N - 1, dd); x++) {
       const y = dd - x, t = S.tiles[y * N + x], [cx, cy] = iso(x, y); if (!vis(cx, cy, 140, 260)) continue;
       if (t.b && t.b !== 'road') {
-        drawBuilding(t.b, cx, cy, t, x, y, mf);
+        lightsPass(drawBuilding(t.b, cx, cy, t, x, y, mf), cx, cy, BAX, BAY);
         for (let i = 0; i < t.l - 1; i++) { const px = cx - (t.l - 1) * 9 + i * 18; g.fillStyle = '#1c1511'; g.fillRect(px - 2, cy + TH / 2 - 14, 14, 14); g.fillStyle = '#e8b844'; g.fillRect(px, cy + TH / 2 - 12, 10, 10); g.fillStyle = '#fbe39a'; g.fillRect(px, cy + TH / 2 - 12, 10, 2); }
       }
-      else if (t.t === 'forest') { for (const [ox, oy, k] of TREE_SPOTS) { const h = hash(x, y, k + 3); blit(g, treeSprite(h < .6 ? 0 : 1, si, Math.floor(hash(x, y, k) * 3)), cx + ox, cy + oy, ...ANCH.tree); } }
+      else if (t.t === 'forest') { for (const [ox, oy, k] of TREE_SPOTS) { const h = hash(x, y, k + 3); const tr = treeSprite(h < .6 ? 0 : 1, si, Math.floor(hash(x, y, k) * 3)); blit(g, tr, cx + ox, cy + oy, ...ANCH.tree); lightsPass(tr, cx + ox, cy + oy, ...ANCH.tree); } }
       else if (t.t === 'rock') { blit(g, rockSprite(Math.floor(t.v * 3)), cx - 24, cy + 4, ...ANCH.rock); if (t.v > .5) blit(g, rockSprite(Math.floor(t.v * 7) % 3), cx + 24, cy + 10, ...ANCH.rock); }
       if (prev && hover.x === x && hover.y === y && !t.b) { g.globalAlpha = .65; drawBuilding(tool, cx, cy, { v: .3 }, null, null, 0); g.globalAlpha = 1; }
     }
@@ -1190,7 +1394,17 @@ function draw(dt) {
       if (sel && sel.pid === p.id) { g.strokeStyle = '#e8b844'; g.lineWidth = 3; g.strokeRect(cx - 18, cy - 54, 36, 60); }
     }
   }
-  g.setTransform(d, 0, 0, d, 0, 0); overlay(W, H, dt);
+  drawSick(now);
+  drawFx(dt);
+  g.setTransform(d, 0, 0, d, 0, 0); dayNight(W, H); lightsEnd(); overlay(W, H, dt);
+}
+function drawSick(now) {   // a small bobbing green cross over every home with someone ill in it
+  const N = S.size, homes = new Map(); for (const p of S.people) if (p.sick) { const k = p.home >= 0 ? p.home : S.hall.y * N + S.hall.x; homes.set(k, (homes.get(k) || 0) + 1); }
+  for (const k of homes.keys()) {
+    const [cx, cy] = iso(k % N, (k / N) | 0), y = cy - 74 + Math.sin(now / 420 + k) * 3;
+    g.fillStyle = '#1c1511'; g.fillRect(cx - 11, y - 11, 22, 22); g.fillStyle = '#d9f0c4'; g.fillRect(cx - 9, y - 9, 18, 18);
+    g.fillStyle = '#3f7a3a'; g.fillRect(cx - 3, y - 7, 6, 14); g.fillRect(cx - 7, y - 3, 14, 6);
+  }
 }
 function overlay(W, H, dt) {
   const wk = S.weather && S.weather.k, si = seasonIdx(S);
@@ -1229,6 +1443,7 @@ function findPath(sx, sy, gx, gy) {   // cheapest route over open tiles, roads p
 }
 function newTarget(w, p) {
   const N = S.size, home = p.home >= 0 ? [p.home % N, (p.home / N) | 0] : [S.hall.x, S.hall.y];
+  if (p.sick) return home;
   if (p.job >= 0) { const work = [p.job % N, (p.job / N) | 0]; w.phase = 1 - w.phase; return w.phase ? work : home; }
   for (let i = 0; i < 12; i++) { const x = S.hall.x + Math.round(rand(-3, 3)), y = S.hall.y + Math.round(rand(-3, 3)); if (walkCost(tileAt(S, x, y))) return [x, y]; }
   return [S.hall.x, S.hall.y];
@@ -1261,7 +1476,7 @@ function moveWalkers(dt) {
 }
 
 /* ---------- HUD ---------- */
-function stat(label, val, delta, cls) { const d = delta && Math.abs(delta) >= .05 ? `<small class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '+' : ''}${delta.toFixed(1)}</small>` : ''; return `<div class="stat" data-k="${label.split(' ')[0]}"><span>${label}</span><b class="${cls || ''}">${val}</b>${d}</div>`; }
+function stat(label, val, delta, cls, key) { const d = delta && Math.abs(delta) >= .05 ? `<small class="${delta > 0 ? 'up' : 'down'}"><i class="n">${delta > 0 ? '+' : ''}${delta.toFixed(1)}</i><i class="a">${delta > 0 ? '▲' : '▼'}</i></small>` : ''; return `<div class="stat" data-k="${key || label.split(' ')[0]}"><span>${label}</span><b class="${cls || ''}">${val}</b>${d}</div>`; }
 function techStep(id, tool, doneText) {
   if (S.done[id]) return tool ? { text: doneText, act: { tool } } : null;
   const T = TECHS[id], why = researchWhy(S, id);
@@ -1272,24 +1487,29 @@ function techStep(id, tool, doneText) {
 function nextStep() {
   const r = rep, n = r.n, P = S.pending, res = S.res, dl = S.delta || {}, T = { tool: id => ({ tool: id }) }, early = S.day < 4;
   if (S.won) return { text: '<b>Victory.</b> Oakmere has a castle and a thriving people. Keep building if you like.' };
+  if (S.abandoned) return { text: '<b class="alert">The village is abandoned.</b>', fail: true };
+  if (S.stage && (S.stage > 1 || !P)) { if (!collapseCause(S)) return { text: '<b>Recovering.</b> Keep people fed and content.', fail: true, raid: !!P }; const c = cure(); return { text: `<b class="alert">${daysLeft()} bad days from abandonment.</b> ${c[1]}.`, act: c[2] ? { tool: c[2] } : { drawer: 'realm' }, fail: true, raid: !!P }; }
   if (P) { const foe = P.type === 'orcs' ? 'Orc war-band' : "Rival lord's army", low = r.defense < P.str * 1.1;
-    const act = !low ? null : S.done.knighthood ? { tool: n.barracks ? (S.done.armaments ? 'armory' : 'barracks') : 'barracks' } : { drawer: 'tech' };
-    return { text: `<b class="alert">${foe} arrives in ${Math.max(0, P.eta)} days.</b> Strength about ${(P.str * .8).toFixed(0)} to ${(P.str * 1.2).toFixed(0)}, your defense ${r.defense.toFixed(1)}.${low ? ' Train more knights.' : ''}`, act }; }
+    const plan = P.plan === 'hide' ? 'Hiding' : low ? 'Train more knights' : 'Ready to fight';
+    const act = !low || P.plan === 'hide' ? null : S.done.knighthood ? { tool: n.barracks ? (S.done.armaments ? 'armory' : 'barracks') : 'barracks' } : { drawer: 'tech' };
+    return { text: `<b class="alert">${foe} arrives in ${Math.max(0, P.eta)} days.</b> Strength ${(P.str * .8).toFixed(0)} to ${(P.str * 1.2).toFixed(0)}, your defense ${r.defense.toFixed(1)}. ${plan}.`, act, raid: true }; }
   if (!early) {
     if (res.food < 25 && dl.food < 0) return { text: '<b>Food is running out.</b> Build another farm', act: T.tool('farm') };
     if (res.water < 15 && dl.water < 0) return { text: '<b>Water is running out.</b> Dig a well', act: T.tool('well') };
     if (r.se.heat >= .5 && res.wood < 25 && dl.wood < 0) return { text: '<b>Firewood is low.</b> Build a lumber camp', act: T.tool('lumber') };
+    if (r.sick > r.pop * .06 && r.sick > 3 && r.cover < 1) { const text = `<b class="alert">${r.sick} sick.</b> `; if (S.done.herbalism) return { text: text + 'Build an apothecary', act: T.tool('apothecary') }; const st = techStep('herbalism', 'apothecary', ''); return { text: text + st.text, act: st.act }; }
     if (r.housing - r.pop <= 1) return { text: '<b>Homes are full,</b> so growth has stopped. Build a cottage', act: T.tool(S.done.architecture && r.pop > 120 ? 'manor' : 'cottage') };
     if (r.pop >= 10 && r.rate > .12) return { text: `<b>${r.unemp} people have no work.</b> Build somewhere for them to work`, act: T.tool(S.done.trade && r.mcap < r.spend * 1.2 ? 'market' : dl.food < .5 ? 'farm' : dl.wood < .5 ? 'lumber' : 'scribe') };
     if (r.jobs - r.employed > 6 && r.housing - r.pop <= 4) return { text: '<b>Jobs are waiting</b> but there are not enough people. Build homes', act: T.tool('cottage') };
     if (S.day > 60 && Math.max(res.food, res.wood, res.stone) > r.cap * .92) return { text: '<b>Storage is nearly full.</b> Build a storehouse', act: T.tool('store') };
     if (!S.rs) { const id = Object.keys(TECHS).find(k => !researchWhy(S, k)); if (id) return { text: `<b>Your scribes are idle.</b> Research ${TECHS[id].name} (${TECHS[id].days} days)`, act: { drawer: 'tech' } }; }
   }
+  if (!early && !S.wk && S.done.masonry) { const id = Object.keys(WORKS).find(k => !workWhy(S, k)); if (id) return { text: `<b>Your coffers are full.</b> Begin the ${WORKS[id].name.toLowerCase()}`, act: { drawer: 'tech' } }; }
   const ts = (id, tool, text) => techStep(id, tool, text);
   const goals = [[n.farm >= 3, 'Place 3 farms, ideally beside the river', T.tool('farm')], [n.lumber, 'Build a lumber camp next to forest', T.tool('lumber')], [n.cottage >= 3, 'Build 3 cottages', T.tool('cottage')], [n.well, 'Dig a well for water', T.tool('well')], [n.scribe, 'Build a scriptorium to earn knowledge', T.tool('scribe')],
     [Object.keys(S.done).length || S.rs, 'Open Tech and research Crop rotation', { drawer: 'tech' }], [r.pop >= 40, 'Grow to 40 people. Keep jobs and homes in balance', T.tool('cottage')], [n.store, 'Build a storehouse to stock food for winter', T.tool('store')],
     [S.done.pressing && n.oilpress || r.pop < 40, ts('pressing', 'oilpress', 'Build an oil press for lamp oil')], [S.done.husbandry && n.stable || r.pop < 30, ts('husbandry', 'stable', 'Build a stable for horses')],
-    [S.done.knighthood && n.barracks || S.day < 90, ts('knighthood', 'barracks', 'Build a barracks. Raiders will come')], [n.market, ts('trade', 'market', 'Open a market')], [r.pop >= 80, 'Grow to 80 people', T.tool('cottage')], [n.quarry, ts('masonry', 'quarry', 'Quarry some stone')],
+    [S.done.knighthood && n.barracks || S.day < 90, ts('knighthood', 'barracks', 'Build a barracks. Raiders will come')], [n.market, ts('trade', 'market', 'Open a market')], [n.apothecary || r.pop < 60, ts('herbalism', 'apothecary', 'Build an apothecary against sickness')], [r.pop >= 80, 'Grow to 80 people', T.tool('cottage')], [n.quarry, ts('masonry', 'quarry', 'Quarry some stone')],
     [Object.values(S.tiles).some(t => t.l > 1), 'Upgrade a building (tap it)'], [r.pop >= 250, 'Grow to 250 people', T.tool('cottage')], [n.keep, ts('castle', 'keep', 'Raise the castle keep')], [r.pop >= 500, 'Grow to 500 people', T.tool('cottage')]];
   const g1 = goals.find(x => !x[0]);
   if (!g1) return { text: `<b>Next:</b> reach ${CONFIG.winPopulation} people` };
@@ -1305,7 +1525,7 @@ const pxSvg = (rows, c, s = 22) => `<svg viewBox="0 0 8 8" width="${s}" height="
 function floaters() {
   const r = rep, mood = r.happy, mc = mood < 35 ? '#e06a55' : mood < 55 ? '#e8b844' : '#8dbb62', face = mood < 35 ? 'bad' : mood < 55 ? 'ok' : 'good', on = Math.round(mood / 10);
   const why = r.why.map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(', ');
-  let c = `<div class="px chip" title="People and homes"><span style="display:contents">${pxSvg(ICON_POP, '#efe6d6')}</span><b class="${r.pop > r.housing ? 'down' : ''}">${r.pop}</b><span class="lab">of ${r.housing} homes</span></div>`;
+  let c = `<div class="px chip" title="People and homes"><span style="display:contents">${pxSvg(ICON_POP, '#efe6d6')}</span><b class="${r.pop > r.housing ? 'down' : ''}">${r.pop}</b><span class="lab">of ${r.housing} homes</span><span class="slash">/${r.housing}</span></div>`;
   c += `<div class="px chip" style="--mc:${mc}" title="${why}">${pxSvg(FACES[face], mc)}<div class="meter">${Array.from({ length: 10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div><b style="color:${mc}">${mood}%</b></div>`;
   if (S.rs) { const T = TECHS[S.rs.id]; c += `<div class="px chip" title="${T.note}"><span class="lab">Researching</span><b style="font-size:14px;white-space:nowrap">${T.name}</b><div class="mini"><i style="width:${Math.round((1 - S.rs.left / S.rs.total) * 100)}%"></i></div><span>${Math.ceil(S.rs.left / researchSpeed(S))}d</span></div>`; }
   setHtml($('chips'), c);
@@ -1315,23 +1535,25 @@ function floaters() {
   setHtml($('vic'), `<div class="top"><span class="nm">Road to renown</span><b>${r.pop} / ${CONFIG.winPopulation}</b><span style="display:flex;gap:5px;align-items:center;color:${keep ? 'var(--gold)' : 'var(--dim)'}">${pxSvg(ICON_KEEP, keep ? '#e8b844' : '#7a6a58', 16)}<span class="kt">${kt}</span></span></div><div class="segs">${segs}</div><div class="ticks"><span style="left:26%">250</span><span style="left:50%">500</span><span style="left:74%">750</span></div>`);
 }
 function goalText() {
+  if (S.tut !== undefined) { goAct = null; return tutHtml(); }
   const s = nextStep(); goAct = s.act || null;
-  return `<div>${s.text}</div><div class="acts">` + (goAct ? '<button data-go="1">Show me</button>' : '') + `<button class="mn" data-min="1" aria-label="${minHud ? 'Show panels' : 'Hide panels'}">${minHud ? '+' : '–'}</button></div>`;
+  return `<div>${s.text}</div><div class="acts">` + (s.raid ? '<button data-raid="1">Orders</button>' : '') + (s.fail ? '<button data-fail="1">Help</button>' : '') + (goAct ? '<button data-go="1">Show me</button>' : '') + `<button class="mn" data-min="1" aria-label="${minHud ? 'Show panels' : 'Hide panels'}">${minHud ? '+' : '–'}</button></div>`;
 }
 function hud() {
+  if (tutAuto()) return;
   rep = report(S); index(); const r = rep, res = S.res, f = Math.floor, se = r.se;
   const idle = r.unemp, pct = Math.round(r.rate * 100);
-  let h = stat('Gold', f(res.gold), S.delta.gold) + stat('Food', f(res.food), S.delta.food) + stat('Wood', f(res.wood), S.delta.wood) + stat('Stone', f(res.stone), S.delta.stone) + stat('Knowledge', f(res.know), S.delta.know) + stat('Water', f(res.water), S.delta.water) + stat('Oil', f(res.oil), S.delta.oil)
+  let h = stat('Gold', res.gold >= 1e5 ? f(res.gold / 1000) + 'k' : f(res.gold), S.delta.gold) + stat('Food', f(res.food), S.delta.food) + stat('Wood', f(res.wood), S.delta.wood) + stat('Stone', f(res.stone), S.delta.stone) + stat('Know', f(res.know), S.delta.know, '', 'Knowledge') + stat('Water', f(res.water), S.delta.water) + stat('Oil', f(res.oil), S.delta.oil)
     + stat('People', `${r.pop}/${r.housing}`) + stat('Idle', `${idle} (${pct}%)`, 0, pct > 20 ? 'down' : pct > 10 ? 'warn' : '') + stat('Horses', `${r.horses}/${r.horseCap}`) + stat('Mood', r.happy + '%');
   if (r.knights || S.pending) h += stat('Defense', r.defense.toFixed(0) + (S.pending ? ' vs ~' + S.pending.str.toFixed(0) : ''), 0, S.pending && r.defense < S.pending.str ? 'down' : '');
   if (r.disr < 1) h += stat('Trade', 'cut ' + (S.disrupt.until - S.day) + 'd', 0, 'down');
-  h += stat(se.name + (S.weather ? ' · ' + WEATHER[S.weather.k].name : ''), 'day ' + (S.day % CONFIG.seasonDays + 1) + ', year ' + (f(S.day / CONFIG.yearDays) + 1));
+  h += stat(se.name, `<span class="long">${S.weather ? WEATHER[S.weather.k].name + ', ' : ''}day ${S.day % CONFIG.seasonDays + 1}, year ${f(S.day / CONFIG.yearDays) + 1}</span><span class="short-d">${S.day % CONFIG.seasonDays + 1}${S.weather ? '!' : ''}</span>`, 0, S.weather ? 'warn' : '', 'Season');
   $('stats').innerHTML = h; setHtml($('goal'), goalText()); floaters();
   refreshTray();
   for (const b of document.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speed);
   $('bBuild').setAttribute('aria-pressed', menuOpen); $('bRealm').setAttribute('aria-pressed', drawer === 'realm'); $('bTech').setAttribute('aria-pressed', drawer === 'tech'); $('bNew').setAttribute('aria-pressed', drawer === 'new');
   $('top').classList.toggle('min', minHud); $('bSpd').textContent = (speed || 1) + '×'; $('bSpd').setAttribute('aria-pressed', speed > 0);
-  info(); panel(); layoutVars();
+  info(); panel(); layoutVars(); tutMark();
 }
 function layoutVars() {
   const a = $('app').getBoundingClientRect(), st = document.documentElement.style;
@@ -1358,11 +1580,11 @@ $('tray').addEventListener('click', e => { const b = e.target.closest('button');
 function personText(p) {
   const T = S.tiles, job = p.age >= CONFIG.retireAge ? 'Retired' : p.age < CONFIG.workAge ? 'Too young' : p.job >= 0 ? BUILDINGS[T[p.job].b].name + (T[p.job].b === 'barracks' ? (p.armed ? ' (armed knight)' : ' (unarmed knight)') : '') : p.job === -2 ? 'Public works' : 'Unemployed';
   const home = p.home >= 0 ? BUILDINGS[T[p.home].b].name : 'Homeless';
-  return `<b>${p.name}</b>, age ${p.age}. Works: ${job}. Lives in: ${home}.`;
+  return `<b>${p.name}</b>, age ${p.age}. Works: ${job}. Lives in: ${home}.` + (p.sick ? ` <span class="down">Sick, about ${p.sick} days.</span>` : '');
 }
 function buildingText(x, y) {
-  const t = tileAt(S, x, y), B = BUILDINGS[t.b], i = y * S.size + x; let staff = 0; for (const p of S.people) if (p.job === i) staff++;
-  let h = `<b>${B.name}</b>${B.up ? ' · level ' + t.l + ' of 3' : ''}${B.jobs ? ' · workers ' + staff + '/' + slotsOf(S, t) : ''}${B.upkeep ? ' · upkeep ' + (B.upkeep * LV.upkeep[t.l - 1]).toFixed(2) : ''}. ${B.note}<br>`;
+  const t = tileAt(S, x, y), B = BUILDINGS[t.b], i = y * S.size + x; let staff = 0, ill = 0, abed = 0; for (const p of S.people) { if (p.job === i) { staff++; if (p.sick) ill++; } if (p.home === i && p.sick) abed++; }
+  let h = `<b>${B.name}</b>${B.up ? ' · level ' + t.l + ' of 3' : ''}${B.jobs ? ' · workers ' + staff + '/' + slotsOf(S, t) + (ill ? ` <span class="down">(${ill} sick)</span>` : '') : ''}${abed ? ` · <span class="down">${abed} sick at home</span>` : ''}${B.upkeep ? ' · upkeep ' + (B.upkeep * LV.upkeep[t.l - 1]).toFixed(2) : ''}. <span class="note">${B.note}</span><br>`;
   if (B.up) { const why = upgradeWhy(S, t); h += t.l >= 3 ? '' : `<button data-act="upgrade" ${why ? 'disabled' : ''}>Upgrade to level ${t.l + 1} · ${costHtml(upCost(t.b, t.l))}</button> <span class="dim">${upFx(t.b, t.l)}</span>${why ? ' <span class="down">' + why + '.</span>' : ''}`; }
   if (t.b !== 'hall') h += `<button data-act="demolish">Demolish</button>`; return h;
 }
@@ -1382,8 +1604,8 @@ for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setT
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; pressing = false; const a = b.dataset.act;
   if (a === 'cancel') { tool = null; armed = null; }
-  if (a === 'upgrade' && sel && sel.x != null) { const w = upgrade(S, sel.x, sel.y); if (w) say(w + '.'); else say('Upgraded.', 'win'); }
-  if (a === 'demolish' && sel && sel.x != null) { const w = demolish(S, sel.x, sel.y); if (w) say(w + '.'); else sel = null; }
+  if (a === 'upgrade' && sel && sel.x != null) { const w = upgrade(S, sel.x, sel.y); if (w) { say(w + '.'); sfx('error'); } else { say('Upgraded.', 'win'); sfx('upgrade'); fxAt('upgrade', sel.x, sel.y); } }
+  if (a === 'demolish' && sel && sel.x != null) { const w = demolish(S, sel.x, sel.y); if (w) { say(w + '.'); sfx('error'); } else { fxAt('demolish', sel.x, sel.y); sel = null; sfx('demolish'); } }
   dirty = true; infoHtml = ''; hud();
 });
 
@@ -1392,13 +1614,17 @@ const row = (a, b, c = '') => `<div class="row"><span>${a}</span><b class="${c}"
 const sg = (v, d = 1) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
 function realmHtml() {
   const r = rep, f = Math.floor, se = r.se; let h = '<h2>The realm</h2>';
-  h += '<h3>Season</h3>' + row(se.name, 'day ' + (S.day % 30 + 1) + ' of 30, year ' + (f(S.day / 120) + 1)) + `<p>${se.note}</p>` + (S.weather ? `<p class="warn">${WEATHER[S.weather.k].name}: ${S.weather.left} days left.</p>` : '');
+  h += '<h3>Season</h3>' + row(se.name, 'day ' + (S.day % CONFIG.seasonDays + 1) + ' of ' + CONFIG.seasonDays + ', year ' + (f(S.day / CONFIG.yearDays) + 1)) + `<p>${se.note}</p>` + (S.weather ? `<p class="warn">${WEATHER[S.weather.k].name}: ${S.weather.left} days left.</p>` : '');
+  h += '<h3>Sound</h3><div class="seg"><button data-snd="1" aria-pressed="' + soundOn() + '">Sound effects ' + (soundOn() ? 'on' : 'off') + '</button></div>';
+  h += '<div class="seg"><button data-dn="1" aria-pressed="' + dnOn() + '">Day and night light ' + (dnOn() ? 'on' : 'off') + '</button></div>';
   h += '<h3>Taxes</h3><div class="seg">' + Object.keys(CONFIG.taxLevels).map(k => `<button data-tax="${k}" aria-pressed="${S.tax === k}">${k}</button>`).join('') + '</div><p>Low: happier people, 60% of the gold. High: 150% of the gold, unhappier, and 20% fewer jobs as businesses cut back.</p>';
   h += '<h3>Policies</h3><div class="seg"><button data-pol="relief" aria-pressed="' + S.policy.relief + '">Poor relief</button><button data-pol="works" aria-pressed="' + S.policy.works + '">Public works</button></div>'
     + `<p>Relief pays each idle person ${CONFIG.reliefPay} gold a day: less crime, half the unemployment gloom, and their spending keeps shops open. Public works hires up to ${Math.round(8 + r.pop * .04)} idle people at ${CONFIG.worksWage} gold a day.</p>`;
-  h += '<h3>Work</h3>' + row('Population', r.pop) + row('Working age', r.labor) + row('Employed', r.employed) + row('Unemployed', r.unemp + ' (' + Math.round(r.rate * 100) + '%)', r.rate > .2 ? 'down' : r.rate > .1 ? 'warn' : '') + row('Open jobs', Math.max(0, r.jobs - (r.employed - r.laborers))) + row('Retired', r.retired) + row('Homeless', r.homeless, r.homeless > 2 ? 'down' : '')
-    + '<p>Only working people pay full tax and spend in shops. Jobs, homes, season, tax rate and your policies all move this number.</p>';
-  h += '<h3>Daily ledger</h3>' + row('Taxes', '+' + r.tax.toFixed(1), 'up') + row('Sales tax' + (r.disr < 1 ? ' (trade cut)' : ''), '+' + r.commerce.toFixed(1), 'up') + row('Upkeep', '−' + r.upkeep.toFixed(1), 'down') + row('Wages', '−' + r.wages.toFixed(1), 'down') + row('Net gold', sg(r.tax + r.commerce - r.upkeep - r.wages), r.tax + r.commerce - r.upkeep - r.wages >= 0 ? 'up' : 'down')
+  h += '<h3>Work</h3>' + row('Population', r.pop) + row('Working age', r.labor) + row('Employed', r.employed) + row('Unemployed', r.unemp + ' (' + Math.round(r.rate * 100) + '%)', r.rate > .2 ? 'down' : r.rate > .1 ? 'warn' : '') + row('Open jobs', Math.max(0, r.jobs - (r.employed - r.laborers))) + row('Settler rate', '×' + growMult(S).toFixed(2), growMult(S) > 1 ? 'up' : '') + row('Retired', r.retired) + row('Homeless', r.homeless, r.homeless > 2 ? 'down' : '')
+    + '<p>Settlers arrive when homes are free and mood is 50% or better. Rotation, Trade charter, Brewing, Architecture and Guilds make them come faster. Only working people pay full tax and spend in shops. Jobs, homes, season, tax rate and your policies all move this number.</p>';
+  h += '<h3>Health</h3>' + row('Sick', r.sick, r.sick > r.pop * .06 ? 'down' : '') + row('Apothecary cover', Math.round(r.cover * 100) + '%')
+    + '<p>Sick people stay home and earn nothing. Cold, hunger, thirst and homelessness spread it. An apothecary (Herbalism) keeps it down.</p>';
+  h += '<h3>Daily ledger</h3>' + row(r.starving ? 'Taxes (none while starving)' : 'Taxes', '+' + r.tax.toFixed(1), r.starving ? 'down' : 'up') + row('Sales tax' + (r.disr < 1 ? ' (trade cut)' : ''), '+' + r.commerce.toFixed(1), 'up') + row('Upkeep', '−' + r.upkeep.toFixed(1), 'down') + row('Wages', '−' + r.wages.toFixed(1), 'down') + row('Net gold', sg(r.tax + r.commerce - r.upkeep - r.wages), r.tax + r.commerce - r.upkeep - r.wages >= 0 ? 'up' : 'down')
     + row('Shoppers served', Math.round(Math.min(r.spend / CONFIG.spendPerWorker, r.mcap / CONFIG.spendPerWorker)) + ' of ' + Math.round(r.spend / CONFIG.spendPerWorker))
     + row('Food', sg(r.out.food - r.eat)) + row('Water', sg(r.out.water - r.drink)) + row('Firewood', '−' + r.heat.toFixed(1)) + row('Lamp oil', sg(r.out.oil - r.lamp)) + row('Storage limit', r.cap);
   h += '<h3>Horses</h3>' + row('Horses', r.horses + ' of ' + r.horseCap + ' stalls') + row('Per person', r.cov.toFixed(2) + ' (goal ' + CONFIG.horsesPerPerson + ')') + row('Output effect', (r.mob >= 1 ? '+' : '−') + Math.abs(Math.round((r.mob - 1) * 100)) + '%', r.mob < 1 ? 'down' : 'up')
@@ -1409,10 +1635,24 @@ function realmHtml() {
   h += '<h3>Chronicle</h3>' + (S.log.length ? S.log.slice(0, 14).map(e => `<div class="chron ${e.kind}">Day ${e.day}: ${e.text}</div>`).join('') : '<p>Nothing yet.</p>');
   return h;
 }
+function worksHtml() {
+  let h = '<h3>Great works</h3>';
+  if (!S.done.masonry) return h + '<p>Learn Masonry to begin great works.</p>';
+  h += '<p>Big projects for a rich village. One stage at a time.</p>' + row('You have', Math.floor(S.res.gold) + ' gold, ' + Math.floor(S.res.stone) + ' stone');
+  for (const [id, W] of Object.entries(WORKS)) {
+    const lv = workLv(S, id), c = STAGES[lv], on = S.wk && S.wk.id === id, why = c && !on ? workWhy(S, id) : '';
+    h += `<button class="tech${!c ? ' done' : ''}${on ? ' now' : ''}" data-work="${id}" ${!c || on || why ? 'disabled' : ''}><b>${!c ? '✓ ' : on ? '… ' : ''}${W.name} · ${lv} of ${STAGES.length}</b><em>${W.per}</em>`
+      + (on ? `<em>Stage ${lv + 1}: ${S.wk.left} days left.</em>` : c ? `<em>Stage ${lv + 1}: ${c.gold} gold, ${c.stone} stone · ${c.days} days.${why ? ' <span class="down">' + why + '.</span>' : ''}</em>` : '') + '</button>';
+  }
+  const mk = count(S, 'market');
+  return h + `<div class="seg"><button data-stone="100" ${mk ? '' : 'disabled'}>Buy 100 stone · ${100 * STONE_PRICE}g</button><button data-stone="500" ${mk ? '' : 'disabled'}>Buy 500 · ${500 * STONE_PRICE}g</button></div>` + (mk ? '' : '<p>A market can bring in stone.</p>');
+}
 function techHtml() {
   const sp = researchSpeed(S);
   let h = '<h2>Tech tree</h2>' + row('Knowledge', Math.floor(S.res.know)) + row('Gold', Math.floor(S.res.gold)) + row('Research speed', '×' + sp.toFixed(2)) + '<p>One discovery at a time. Each takes days, and needs certain buildings standing first. More scriptoria (and upgrades) speed it up.</p>';
   if (S.rs) { const T = TECHS[S.rs.id]; h += `<div class="rs"><b>Researching ${T.name}</b><div class="bar"><i style="width:${Math.round((1 - S.rs.left / S.rs.total) * 100)}%"></i></div><small>${Math.ceil(S.rs.left / sp)} days left</small></div>`; }
+  const worksFirst = Object.keys(TECHS).every(k => S.done[k]) || S.people.length >= STAGES[0].pop;
+  if (worksFirst) h += worksHtml();
   const tier = id => { const n = TECHS[id].need; return n ? 1 + Math.max(...n.map(tier)) : 1; };
   for (const lv of [1, 2, 3]) { h += `<h3>Tier ${lv}</h3>`; for (const [id, T] of Object.entries(TECHS)) { if (tier(id) !== lv) continue;
     const done = S.done[id], active = S.rs && S.rs.id === id, why = done || active ? '' : researchWhy(S, id);
@@ -1420,6 +1660,7 @@ function techHtml() {
     const miss = (T.need || []).filter(n => !S.done[n]);
     h += `<button class="tech${done ? ' done' : ''}${active ? ' now' : ''}" data-tech="${id}" ${done || active || why ? 'disabled' : ''}><b>${done ? '✓ ' : active ? '… ' : ''}${T.name}</b><em>${T.note}</em>`
       + (done ? '' : `<em>${miss.length ? 'Needs tech: ' + miss.map(n => TECHS[n].name).join(', ') + '. ' : ''}${gates ? 'Buildings: ' + gates + '. ' : ''}${active ? 'In progress. ' : why && !miss.length && !/^(Build|Already)/.test(why) ? why + '. ' : ''}${costText(T.cost)} · ${T.days} days</em>`) + '</button>'; } }
+  if (!worksFirst) h += worksHtml();
   return h;
 }
 function newHtml() {
@@ -1428,7 +1669,8 @@ function newHtml() {
     + sl('gw', 'Water', 0, 35, gen.water) + sl('gm', 'Mountains', 3, 30, gen.mountain) + sl('gf', 'Forest', 3, 45, gen.forest)
     + '<h3>Map size</h3><div class="seg">' + Object.entries(CONFIG.sizes).map(([k, v]) => `<button data-size="${k}" aria-pressed="${gen.size === k}">${k} ${v}×${v}</button>`).join('') + '</div>'
     + '<h3>Seed</h3><input type="text" id="gseed" inputmode="numeric" placeholder="Random. Type a number to replay a map." aria-label="Seed">'
-    + '<h3>&nbsp;</h3><button data-gen="1">Found village</button>';
+    + '<h3>&nbsp;</h3><button data-gen="1">Found village</button>'
+    + '<h3>Menu</h3><button data-quit="1">Save and return to title</button>';
 }
 function panel() {
   const d = $('drawer'); d.hidden = !drawer;
@@ -1443,12 +1685,20 @@ $('drawer').addEventListener('input', e => {
   gen[m] = +e.target.value; $('v' + e.target.id).textContent = e.target.value + '%'; store.set(GKEY, JSON.stringify(gen));
 });
 function found() {
-  const seed = parseInt($('gseed').value, 10) || null; S = newGame(seed, gen); walkers = []; drawer = null; sel = null; tool = null; confirmNew = false; seenSeq = S.seq; msgs = []; techSeen = new Set();
-  index(); center(); say('A new village is founded.'); dirty = true; flush(); hud();
+  reset(newGame(parseInt($('gseed').value, 10) || null, gen)); say('A new village is founded.'); hud();
+}
+function reset(game) {
+  S = game; speed = speed || 1; walkers = []; drawer = null; acc = 0; parts = []; hover = null; armed = null; splashQ = []; splashOpen = false; ask = ''; $('splash').hidden = true; sel = null; tool = null; confirmNew = false; seenSeq = S.seq; msgs = []; techSeen = seenNow();
+  index(); rep = report(S); center(); dirty = true; flush();
 }
 $('drawer').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; pressing = false;
-  if (d.tech) { if (research(S, d.tech)) say('Research begun: ' + TECHS[d.tech].name + ' (' + TECHS[d.tech].days + ' days).', 'warn'); else say(researchWhy(S, d.tech)); }
+  if (d.tech) { if (research(S, d.tech)) { say('Research begun: ' + TECHS[d.tech].name + ' (' + TECHS[d.tech].days + ' days).', 'warn'); sfx('good'); } else say(researchWhy(S, d.tech)); }
+  else if (d.work) { if (startWork(S, d.work)) { say(WORKS[d.work].name + ': work has begun.', 'warn'); sfx('good'); } else say(workWhy(S, d.work) + '.'); panelHtml = ''; }
+  else if (d.stone) { const n = buyStone(S, +d.stone); say(n ? 'Bought ' + n + ' stone.' : 'No room in storage, or not enough gold.'); panelHtml = ''; }
+  else if (d.quit) { quitToTitle(); return; }
+  else if (d.snd) { store.set('oakmere-snd', soundOn() ? '0' : '1'); panelHtml = ''; if (soundOn()) sfx('good'); }
+  else if (d.dn) { store.set('oakmere-dn', dnOn() ? '0' : '1'); panelHtml = ''; }
   else if (d.tax) { S.tax = d.tax; assign(S); }
   else if (d.pol) { S.policy[d.pol] = !S.policy[d.pol]; assign(S); }
   else if (d.buy) { const n = buyHorse(S, +d.buy); if (!n) say('No room in the stables, or not enough gold.'); }
@@ -1467,13 +1717,13 @@ cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.12
 function act(p, px, py, touch) {
   // villagers first, then tiles
   if (!tool) {
-    for (const w of walkers) { const [sx, sy] = toScreen(w.x, w.y); if (Math.hypot(sx - px, sy - 24 * cam.z - py) < Math.max(14, 26 * cam.z)) { sel = { pid: w.pid }; hud(); return; } }
-    if (p && tileAt(S, p.x, p.y).b) sel = { x: p.x, y: p.y }; else sel = null; hover = p; hud(); return;
+    for (const w of walkers) { const [sx, sy] = toScreen(w.x, w.y); if (Math.hypot(sx - px, sy - 24 * cam.z - py) < Math.max(22, 28 * cam.z)) { sel = { pid: w.pid }; hud(); return; } }
+    const bp = pickBuilding(px, py); if (bp && tileAt(S, bp.x, bp.y).b) sel = { x: bp.x, y: bp.y }; else sel = null; hover = p; hud(); return;
   }
   if (!p) return;
   if (touch && tool !== 'road' && !(armed && armed.x === p.x && armed.y === p.y)) { armed = hover = p; hud(); return; }
   const why = tool === 'clear' ? demolish(S, p.x, p.y) : build(S, tool, p.x, p.y);
-  if (why) say(why + '.'); armed = null; hover = p; dirty = true; hud();
+  if (why) { say(why + '.'); sfx('error'); } else { sfx(tool === 'clear' ? 'demolish' : 'place'); fxAt(tool === 'clear' ? 'demolish' : 'place', p.x, p.y); } armed = null; hover = p; dirty = true; hud();
 }
 const pts = new Map(); let drag = null;
 const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -1492,6 +1742,7 @@ cv.addEventListener('contextmenu', e => { e.preventDefault(); tool = null; armed
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'Escape') { tool = null; drawer = null; armed = null; sel = null; hud(); }
+  if (splashOpen || titleOpen) return;
   if (e.key === ' ' && e.target === document.body) { e.preventDefault(); speed = speed ? 0 : 1; hud(); }
   if (e.key === 'b') setMenu(!menuOpen); if (e.key === '+' || e.key === '=') zoom(1.2); if (e.key === '-') zoom(1 / 1.2);
   const m = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowUp: [0, -40], ArrowDown: [0, 40] }[e.key]; if (m) { e.preventDefault(); cam.x += m[0] / cam.z; cam.y += m[1] / cam.z; }
@@ -1508,6 +1759,27 @@ function fanfare() {
     [[523.25, 0], [659.25, .13], [783.99, .26], [1046.5, .42], [783.99, .62], [1046.5, .72]].forEach(([f, dl]) => { const o = actx.createOscillator(), gn = actx.createGain(); o.type = 'square'; o.frequency.value = f; gn.gain.setValueAtTime(0, t + dl); gn.gain.linearRampToValueAtTime(.045, t + dl + .02); gn.gain.exponentialRampToValueAtTime(.0001, t + dl + .45); o.connect(gn); gn.connect(actx.destination); o.start(t + dl); o.stop(t + dl + .5); });
   } catch (e) {}
 }
+function tone(f, at, dur, type, vol, to) {
+  const t = actx.currentTime + at, o = actx.createOscillator(), gn = actx.createGain(); o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol || .04, t + .01); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .05);
+}
+function noise(at, dur, vol, lo) {
+  const n = Math.floor(actx.sampleRate * dur), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), gn = actx.createGain(); s.buffer = b; fl.type = 'lowpass'; fl.frequency.value = lo || 900; gn.gain.value = vol || .12; s.connect(fl); fl.connect(gn); gn.connect(actx.destination); s.start(actx.currentTime + at);
+}
+let lastSfx = 0;
+function sfx(kind) {
+  if (!soundOn()) return; const now = performance.now(); if (kind === 'alert' && now - lastSfx < 1500) return; if (kind === 'alert') lastSfx = now;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    if (kind === 'place') { noise(0, .12, .16, 500); tone(140, 0, .12, 'triangle', .09, 70); tone(520, .06, .08, 'square', .025); }
+    else if (kind === 'upgrade') [[523, 0], [659, .07], [784, .14], [1047, .21]].forEach(([f, d]) => tone(f, d, .18, 'square', .035));
+    else if (kind === 'demolish') { noise(0, .35, .2, 700); tone(110, 0, .3, 'sawtooth', .05, 40); }
+    else if (kind === 'error') { tone(180, 0, .09, 'square', .04); tone(140, .1, .12, 'square', .04); }
+    else if (kind === 'alert') { tone(392, 0, .22, 'sawtooth', .04); tone(311, .24, .34, 'sawtooth', .04); }
+    else if (kind === 'good') { tone(784, 0, .12, 'triangle', .05); tone(1175, .09, .2, 'triangle', .05); }
+    else if (kind === 'tap') tone(660, 0, .04, 'square', .02);
+  } catch (e) {}
+}
 function unlocksOf(id) {
   const catName = k => (CATS.find(c => c[0] === k) || [0, k])[1], rows = [];
   for (const [bid, B] of Object.entries(BUILDINGS)) if (B.tech === id) rows.push(`<div><span>${B.name}</span><span>${catName(B.cat)} tab · ${costText(B.cost)}</span></div>`);
@@ -1516,7 +1788,14 @@ function unlocksOf(id) {
   const lead = Object.entries(TECHS).filter(([, T]) => (T.need || []).includes(id)).map(([, T]) => T.name);
   return (rows.length ? '<div class="un"><h3>Now available</h3>' + rows.join('') + '</div>' : '') + (lead.length ? `<div class="un"><h3>Opens the way to</h3><div><span>${lead.join(', ')}</span></div></div>` : '');
 }
+function showWork(id) {
+  const [, w, lv] = id.split(':'), W = WORKS[w], el = $('splash');
+  if (!splashOpen) { prevSpeed = speed; speed = 0; } splashOpen = true;
+  el.innerHTML = `<div class="rays"></div><div class="card" role="dialog" aria-label="${W.name}"><div class="kick">Stage ${lv} of ${STAGES.length} complete</div><h2>${W.name}</h2><p>${W.per}</p><div class="btns"><button class="main" id="spOk">Continue</button></div></div>`;
+  el.hidden = false; fanfare(); $('spOk').focus(); $('spOk').onclick = closeSplash;
+}
 function showSplash(id) {
+  if (id.startsWith('work:')) return showWork(id);
   const T = TECHS[id], el = $('splash'), firstTab = (Object.values(BUILDINGS).find(B => B.tech === id) || {}).cat;
   if (!splashOpen) { prevSpeed = speed; speed = 0; } splashOpen = true;
   el.innerHTML = '<div class="rays"></div>' + Array.from({ length: 26 }, () => `<i class="spark" style="--x:${(Math.random() * 100).toFixed(0)}%;--d:${(3 + Math.random() * 4).toFixed(1)}s;--w:${(Math.random() * 120 - 60).toFixed(0)}px;animation-delay:${(Math.random() * 3).toFixed(1)}s"></i>`).join('')
@@ -1525,24 +1804,105 @@ function showSplash(id) {
   $('spOk').onclick = closeSplash; if ($('spBuild')) $('spBuild').onclick = () => { closeSplash(); cat = firstTab; tool = null; buildMenu(); setMenu(true); };
   $('sndBtn').onclick = () => { store.set('oakmere-snd', soundOn() ? '0' : '1'); $('sndBtn').textContent = 'Sound ' + (soundOn() ? 'on' : 'off'); if (soundOn()) fanfare(); };
 }
-function closeSplash() { $('splash').hidden = true; splashOpen = false; if (splashQ.length) { showSplash(splashQ.shift()); return; } if (speed === 0) speed = prevSpeed; hud(); }
-function checkTechs() { for (const id of Object.keys(S.done)) if (!techSeen.has(id)) { techSeen.add(id); if (splashOpen) splashQ.push(id); else showSplash(id); } }
-addEventListener('keydown', e => { if (splashOpen && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); closeSplash(); } });
+/* ---------- raid warning: pause and ask ---------- */
+let ask = '';   // which choice card is open: 'raid', 'fail', 'lost' or none
+const foeName = () => S.pending.type === 'orcs' ? 'Orc war-band' : "Rival lord's army";
+function odds(d, str) { const q = d / str; return q >= 1.3 ? ['You should win easily', 'up'] : q >= 1.1 ? ['You should win', 'up'] : q >= .9 ? ['It could go either way', 'warn'] : q >= .6 ? ['You would likely lose', 'down'] : ['You would be overrun', 'down']; }
+function raidCard() {
+  if (!S.pending) return;
+  if (splashOpen && ask !== 'raid') { if (!splashQ.includes('raid')) splashQ.push('raid'); return; }
+  if (!splashOpen) { prevSpeed = speed; speed = 0; } splashOpen = true; ask = 'raid';
+  rep = report(S); const P = S.pending, el = $('splash'), o = odds(rep.defense, P.str), g = tributeCost(S), pct = Math.round(hideShare(S) * 100), cut = RAID[P.type].cut;
+  const btn = (plan, name, text, off) => `<button class="choice" data-plan="${plan}" ${off ? 'disabled' : ''} aria-pressed="${P.plan === plan}"><b>${name}</b><span>${text}</span></button>`;
+  el.innerHTML = `<div class="card raid" role="dialog" aria-label="Raid warning: ${foeName()}"><div class="kick">Raid warning · paused</div><h2>${foeName()}</h2>`
+    + `<p>Arrives in ${Math.max(0, P.eta)} days, strength ${(P.str * .8).toFixed(0)} to ${(P.str * 1.2).toFixed(0)}.<br>Your defense ${rep.defense.toFixed(1)}: <b class="${o[1]}">${o[0]}.</b></p>`
+    + btn('fight', 'Fight', 'Knights meet them. You have until they arrive to train more.')
+    + btn('tribute', `Pay tribute · ${g} gold`, S.res.gold < g ? `You only have ${Math.floor(S.res.gold)} gold.` : 'They turn back now. The price rises each time.', S.res.gold < g)
+    + btn('hide', 'Hide', `No one dies and gold is safe. Lose ${pct}% of food and wood${hideBurns(S) ? ', plus one building' : ''}${cut ? `; trade cut ${cut} days` : ''}.`) + '</div>';
+  el.hidden = false; sfx('alert'); onChoice(el, '[data-plan]', b => chooseRaid(b.dataset.plan));
+}
+function onChoice(el, q, fn) {   // a tap already on its way to the map must not pick a choice
+  const shown = performance.now(); for (const b of el.querySelectorAll(q)) b.onclick = e => { if (e.detail && performance.now() - shown < 600) return; fn(b); };
+}
+function chooseRaid(plan) {
+  const weak = plan === 'fight' && rep.defense < S.pending.str * 1.1, why = answerRaid(S, plan);
+  if (why) { say(why + '.'); sfx('error'); return; }
+  if (weak) { prevSpeed = 0; say('Still paused, so you can train knights. Tap the speed button to resume.', 'warn'); }
+  else if (plan === 'fight') say('The village will stand and fight.', 'warn');
+  else if (plan === 'hide') say('Everyone will hide when they arrive.', 'warn');
+  ask = ''; dirty = true; closeSplash(); afterTick(); flush();
+}
+/* ---------- failing village: warn, offer help, and the end ---------- */
+const CURE = { food: ['There is no food.', 'Build farms', 'farm'], water: ['There is no water.', 'Dig wells', 'well'] };
+function cure() {   // what is wrong, what to do, and which building "Show me" should open
+  const c = collapseCause(S); if (CURE[c]) return CURE[c];
+  const worst = report(S).why.filter(w => w[1] < 0).sort((a, b) => a[1] - b[1])[0];
+  return c === 'mood' ? [`Spirits are broken${worst ? ' (worst: ' + worst[0].toLowerCase() + ')' : ''}.`, 'See Realm for what lowers mood', ''] : ['Things are improving.', 'Keep people fed and content', ''];
+}
+const daysLeft = () => Math.max(0, COLLAPSE.endAt - (S.collapse || 0));
+function failCard() {
+  const lost = S.abandoned; if (!lost && !S.stage) return;
+  if (splashOpen && ask !== 'fail' && ask !== 'lost') { if (!splashQ.includes('fail')) splashQ.push('fail'); return; }
+  if (!splashOpen) { prevSpeed = speed; } speed = 0; splashOpen = true; ask = lost ? 'lost' : 'fail';
+  const el = $('splash'), btn = (act, name, text, off) => `<button class="choice" data-end="${act}" ${off ? 'disabled' : ''}><b>${name}</b><span>${text}</span></button>`;
+  if (lost) el.innerHTML = `<div class="card raid" role="dialog" aria-label="Village abandoned"><div class="kick">The end</div><h2>Abandoned</h2><p>In year ${Math.floor(S.day / CONFIG.yearDays) + 1}, the last families left.</p>`
+    + btn('again', 'Try this land again', 'Same map, fresh start.') + btn('new', 'Choose a new map', 'Set water, mountains and forest.') + '</div>';
+  else { const c = cure(), wait = aidDays(S);
+    el.innerHTML = `<div class="card raid" role="dialog" aria-label="Village in danger"><div class="kick">${S.stage > 1 ? 'Last warning' : 'Warning'} · paused</div><h2>${S.stage > 1 ? 'Near the end' : 'People are leaving'}</h2><p>${c[0]} <b>${c[1]}.</b><br>Abandoned after <b class="down">${daysLeft()} more bad days</b>. Good days win time back.</p>`
+      + btn('aid', 'Ask the abbey for aid', wait ? `They helped recently. Ask again in ${wait} days.` : `${COLLAPSE.aid.gold} gold plus food, water and timber.`, wait) + btn('self', "I'll fix it myself", 'Stays paused so you can build.') + '</div>'; }
+  el.hidden = false; sfx('alert'); onChoice(el, '[data-end]', b => chooseEnd(b.dataset.end));
+}
+function chooseEnd(act) {
+  if (act === 'aid') { const why = sendAid(S); if (why) { say(why + '.'); sfx('error'); return; } }
+  ask = ''; prevSpeed = 0; dirty = true;
+  if (act === 'again' || act === 'new') { const seed = S.seed, g2 = S.gen; splashQ = []; $('splash').hidden = true; splashOpen = false; speed = 1;
+    if (act === 'again') { reset(newGame(seed, g2)); say('The same land, a second chance.'); } else { drawer = 'new'; panelMode = ''; }
+    hud(); return; }
+  say('Paused. Tap the speed button when you are ready.', 'warn'); closeSplash(); afterTick(); flush();
+}
+/* ---------- victory: the keep stands ---------- */
+function winCard() {
+  if (splashOpen) { if (!splashQ.includes('won')) splashQ.push('won'); return; }
+  S.wonSeen = true; prevSpeed = speed; speed = 0; splashOpen = true; ask = 'won'; dirty = true;
+  const el = $('splash'), stages = Object.keys(WORKS).reduce((a, k) => a + workLv(S, k), 0);
+  const rows = [['Years', Math.floor(S.day / CONFIG.yearDays) + 1], ['People', S.people.length], ['Buildings', S.tiles.filter(t => t.b && t.b !== 'road').length],
+    ['Discoveries', Object.keys(S.done).length + ' of ' + Object.keys(TECHS).length], ['Raids faced', (S.raids || 0) + (S.invasions || 0)], ['Great works', stages + ' of ' + Object.keys(WORKS).length * STAGES.length + ' stages']];
+  el.innerHTML = '<div class="rays"></div>' + `<div class="card" role="dialog" aria-label="Victory"><div class="kick">The keep stands</div><h2>A town of renown</h2><p>Oakmere has its castle and a thriving people.</p><div class="un">${rows.map(([a, b]) => `<div><span>${a}</span><span>${b}</span></div>`).join('')}</div><div class="btns"><button id="spQuit">Back to title</button><button class="main" id="spOk">Keep building</button></div></div>`;
+  el.hidden = false; fanfare(); $('spOk').focus();
+  const shown = performance.now(), late = e => !(e.detail && performance.now() - shown < 600);   // a tap meant for the map must not skip this
+  $('spOk').onclick = e => { if (late(e)) { ask = ''; closeSplash(); flush(); } };
+  $('spQuit').onclick = e => { if (late(e)) { ask = ''; splashQ = []; splashOpen = false; $('splash').hidden = true; quitToTitle(); } };
+}
+function closeSplash() { $('splash').hidden = true; splashOpen = false; while (splashQ.length) { const n = splashQ.shift(); if (n === 'won') { winCard(); return; } if (n === 'fail') { if (S.stage) { failCard(); return; } continue; } if (n !== 'raid') { showSplash(n); return; } if (S.pending) { raidCard(); return; } } if (speed === 0) speed = prevSpeed; hud(); }
+function checkTechs() { for (const id of [...Object.keys(S.done), ...workKeys()]) if (!techSeen.has(id)) { techSeen.add(id); if (splashOpen) splashQ.push(id); else showSplash(id); } }
+addEventListener('keydown', e => {
+  if (!splashOpen) return;
+  if (ask) { if (e.key === 'Escape') { e.preventDefault(); if (ask === 'raid') chooseRaid('fight'); else if (ask === 'fail') chooseEnd('self'); else if (ask === 'won') { ask = ''; closeSplash(); } } return; }   // Enter presses whichever choice has focus
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closeSplash(); }
+});
 $('top').addEventListener('click', e => {
+  if (e.target.closest('[data-raid]')) { raidCard(); return; }
+  if (e.target.closest('[data-fail]')) { failCard(); return; }
   if (e.target.closest('[data-min]')) { minHud = !minHud; store.set('oakmere-min', minHud ? '1' : '0'); hud(); return; }
   if (!e.target.closest('[data-go]') || !goAct) return;
   if (goAct.drawer) drawer = goAct.drawer; else { const B = BUILDINGS[goAct.tool]; cat = B.cat; tool = goAct.tool; sel = null; armed = null; hover = null; drawer = null; buildMenu(); setMenu(true); }
   hud();
 });
 function afterTick() {
-  for (const e of S.log.slice().reverse()) if (e.seq > seenSeq) say(e.text, e.kind); seenSeq = S.seq; dirty = true; checkTechs();
+  let al = '', gd = ''; for (const e of S.log.slice().reverse()) if (e.seq > seenSeq) { say(e.text, e.kind); if (/^(loss|warn|riot|rats|death)$/.test(e.kind)) al = 1; else if (e.kind === 'win') gd = 1; } if (al && !(S.pending && !S.pending.plan && !S.pending.asked)) sfx('alert'); else if (gd) sfx('good'); seenSeq = S.seq; dirty = true; checkTechs();
+  if (S.pending && !S.pending.plan && !S.pending.asked) { S.pending.asked = true; raidCard(); }
+  if (S.abandoned || (S.stage || 0) > (S.stageSeen || 0)) { S.stageSeen = S.stage; failCard(); }
+  if (S.won && !S.wonSeen) winCard();
 }
 function frame(now) {
   const dt = Math.min(.25, (now - last) / 1000); last = now; acc += dt * speed; let ticked = false, guard = 0;
   while (acc >= CONFIG.secondsPerDay && guard++ < 12) {
     acc -= CONFIG.secondsPerDay; ticked = true; const was = season(S);
+    if (S.abandoned) { acc = 0; ticked = false; break; }
     if (step(S) === 'win') say('The keep stands. Oakmere is now a town of renown!', 'win');
     if (season(S) !== was) say(season(S) === 'Winter' ? 'Winter. Farms nearly stop, and homes need firewood and lamp oil.' : season(S) + ' arrives.', 'warn');
+    if (S.pending && !S.pending.plan && !S.pending.asked) { acc = 0; break; }   // stop on the day the raiders are sighted
+    if (S.abandoned || (S.stage || 0) > (S.stageSeen || 0)) { acc = 0; break; }
   }
   if (guard >= 12) acc = 0;
   if (ticked) { afterTick(); hud(); }
@@ -1550,12 +1910,283 @@ function frame(now) {
   $('log').innerHTML = msgs.filter(m => now - m.t < 8000).map(m => `<div class="${m.kind}">${m.m}</div>`).join('');
   draw(dt); requestAnimationFrame(frame);
 }
-function start(data) {
-  load(data && data.S); menuOpen = store.get(MKEY) === '1'; $('menu').hidden = !menuOpen; buildMenu(); center(); hud(); requestAnimationFrame(frame);
+/* ============ Night windows ============
+   The art draws windows and lanterns with win() and lantern(). Here we wrap those two so each building
+   remembers where its lights are. At night a second, see-through layer is painted back-to-front: every
+   building or tree first rubs out the lights behind it, then adds its own. That layer goes on top of the
+   night tint, so windows glow and nothing shines through a wall. */
+const LIT = new Map();   // building sprite -> its glow picture
+let lightSpots = null, lightAmt = 0, lc = null;
+const artWin = win, artLantern = lantern, artSpr = spr;
+win = function (pc, F, u, v, w, h, o) {
+  artWin(pc, F, u, v, w, h, o);
+  if (pc.lights && !(o && o.glow === false)) pc.lights.push({ pts: [fp(F, u, v), fp(F, u + w, v), fp(F, u + w, v + h), fp(F, u, v + h)] });
+};
+lantern = function (pc, x, y) { artLantern(pc, x, y); if (pc.lights) pc.lights.push({ pts: [[x - 1, y - 1], [x + 2, y - 1], [x + 2, y + 3], [x - 1, y + 3]] }); };
+function glowPicture(w, h, spots) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  for (const { pts } of spots) {
+    const cx = pts.reduce((a, p) => a + p[0], 0) / 4, cy = pts.reduce((a, p) => a + p[1], 0) / 4;
+    const halo = x.createRadialGradient(cx, cy, 1, cx, cy, 17); halo.addColorStop(0, 'rgba(255,190,80,.55)'); halo.addColorStop(1, 'rgba(255,170,60,0)');
+    x.fillStyle = halo; x.fillRect(cx - 17, cy - 17, 34, 34);
+    x.fillStyle = '#ffdf8a'; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill();
+  }
+  return c;
 }
-window.claude?.hot?.snapshot?.(() => ({ S }));
+spr = function (key, w, h, fn, outline) {
+  let spots = null;
+  const s = artSpr(key, w, h, pc => { spots = pc.lights = []; fn(pc); }, outline);
+  if (spots && spots.length) LIT.set(s, glowPicture(s.width, s.height, spots));
+  return s;
+};
+// how strongly windows show: 0 in daylight, 1 at night, faint if there is no lamp oil
+function lightLevel() {
+  if (!dnOn()) return 0; const t = daylight(); const a = Math.max(0, Math.min(1, (.75 - t) * 1.6));
+  return S.res.oil <= 0 && S.people.length > CONFIG.lampFreeFolk ? a * .2 : a;
+}
+function lightsBegin(w, h, matrix) {
+  lightAmt = lightLevel(); if (!lightAmt) return;
+  if (!lc) lc = document.createElement('canvas').getContext('2d');
+  if (lc.canvas.width !== w || lc.canvas.height !== h) { lc.canvas.width = w; lc.canvas.height = h; }
+  lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, w, h); lc.setTransform(matrix);
+}
+// call for everything tall, in drawing order: it hides lights behind it and shows its own
+function lightsPass(sprite, x, y, ax, ay, flip) {
+  if (!lightAmt) return;
+  lc.globalCompositeOperation = 'destination-out'; blit(lc, sprite, x, y, ax, ay, flip);
+  lc.globalCompositeOperation = 'source-over'; const glow = LIT.get(sprite); if (glow) blit(lc, glow, x, y, ax, ay);
+}
+function lightsEnd() {
+  if (!lightAmt) return;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = lightAmt; g.drawImage(lc.canvas, 0, 0); g.restore();
+}
+/* ============ Apothecary picture ============
+   A cottage with a herb banner, drying bundles and pots. Kept apart from the art files. */
+BUILD_ART.apothecary = (pc, o) => {
+  BUILD_ART.cottage(pc, { ...o, v: .7 });
+  banner(pc, BAX - 44, BAY - 4, '#3f7a3a', 34);
+  pc.rect(BAX - 40, BAY - 34, 3, 11, '#e8f2d8'); pc.rect(BAX - 44, BAY - 30, 11, 3, '#e8f2d8');
+  for (const [x, y] of [[24, 0], [36, -6], [14, 6]]) { pc.rect(BAX + x, BAY + y - 6, 8, 7, '#9a5a3a'); pc.ellipse(BAX + x + 4, BAY + y - 8, 6, 4, '#5f8f3f'); pc.rect(BAX + x + 2, BAY + y - 10, 2, 2, '#e8b8d0'); }
+};
+const artBuildingSprite = buildingSprite;
+buildingSprite = function (id, t, si, frame) {   // the apothecary needs its own winter picture
+  if (id !== 'apothecary') return artBuildingSprite(id, t, si, frame);
+  return spr('b_apothecary_s' + (si === 3 ? 3 : 0), BW, BH, pc => BUILD_ART.apothecary(pc, { v: .7, si, f: 0 }), true);
+};
+/* ============ Title painting ============
+   One picture of the whole game, drawn as flat painted shapes (SVG): an old oak whose crown turns through the
+   four seasons, a hamlet climbing to a castle, fields, a mere that reflects it all, and raiders' torches far off. */
+function titleArt() {
+  let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, J = (a, b) => a + R() * (b - a), f = n => n.toFixed(1);
+  const path = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
+  const circ = (x, y, r, fill, extra = '') => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" ${extra}/>`;
+  const rect = (x, y, w, h, fill, extra = '') => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${fill}" ${extra}/>`;
+  const glow = (x, y, r, o = 1) => circ(x, y, r, 'url(#tGlow)', `opacity="${o}"`);
+  const pane = (x, y, w, h) => glow(x + w / 2, y + h / 2, w * 2.6, .7) + rect(x, y, w, h, '#ffd577');
+  function house(x, y, w, h, roof, wall) {
+    return path(`M${x} ${y}h${w}v${-h}h${-w}z`, wall) + path(`M${x + w * .62} ${y}h${w * .38}v${-h}h${-w * .38}z`, '#000', 'opacity=".22"')
+      + path(`M${x - 3} ${y - h}L${x + w / 2} ${y - h - w * .62}L${x + w + 3} ${y - h}z`, roof) + rect(x + w * .7, y - h - w * .55, 3, w * .28, '#3b2a33')
+      + pane(x + w * .2, y - h * .72, 3.4, 4.6) + (w > 20 ? pane(x + w * .62, y - h * .72, 3.4, 4.6) : '');
+  }
+  function tower(x, y, w, h, roof) {
+    let s = rect(x, y - h, w, h, '#8d86a6') + rect(x + w * .6, y - h, w * .4, h, '#000', 'opacity=".24"');
+    s += path(`M${x - 3} ${y - h}L${x + w / 2} ${y - h - w * 1.35}L${x + w + 3} ${y - h}z`, roof);
+    s += `<path d="M${x + w / 2} ${y - h - w * 1.35}v-9" stroke="#2a1f30" stroke-width="1"/>` + path(`M${x + w / 2} ${y - h - w * 1.35 - 9}l10 3l-10 3z`, '#f2c24a');
+    for (let k = 0; k < Math.floor(h / 22); k++) s += pane(x + w * .32, y - h + 9 + k * 20, 3, 6);
+    return s;
+  }
+  let s = `<svg viewBox="0 0 385 490" preserveAspectRatio="xMidYMin meet" role="img" aria-label="An old oak over a mere, with a village climbing to a castle and raiders' torches in the far hills">
+  <defs><linearGradient id="tSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171a3a"/><stop offset=".45" stop-color="#53376b"/><stop offset=".75" stop-color="#c45f64"/><stop offset="1" stop-color="#f6b56a"/></linearGradient>
+  <linearGradient id="tMere" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9696c"/><stop offset=".22" stop-color="#4d4270"/><stop offset="1" stop-color="#12142a"/></linearGradient>
+  <radialGradient id="tGlow"><stop offset="0" stop-color="#ffc25e" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+  <filter id="tGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .85  0 0 0 .55 -.2"/></filter></defs>`;
+  s += rect(0, 0, 385, 300, 'url(#tSky)');
+  for (let i = 0; i < 70; i++) s += circ(J(0, 385), J(0, 120), J(.3, 1.1), '#fdf0d0', `opacity="${f(J(.25, .9))}"`);
+  s += glow(346, 126, 38, .5) + circ(346, 126, 14, '#fbe7b4') + circ(341, 122, 12.5, '#76427a', 'opacity=".28"');
+  for (const [x, y, w] of [[60, 138, 120], [230, 118, 95], [150, 168, 150]]) s += `<ellipse cx="${x}" cy="${y}" rx="${w / 2}" ry="5" fill="#f3a374" opacity=".35"/><ellipse cx="${x + 18}" cy="${y + 5}" rx="${w / 3}" ry="3" fill="#ffd0a0" opacity=".3"/>`;
+  // far mountains and the raiders coming over the ridge
+  s += path('M0 214L38 182L70 200L118 158L160 196L196 180L240 214L385 190V300H0z', '#6a4a78');
+  s += path('M118 158l14 13-9-2-6 6-7-6-6 3z', '#e8d5e0', 'opacity=".8"');
+  s += path('M0 226C34 204 70 208 104 220S170 236 214 232L385 214V320H0z', '#46345c');
+  s += path('M128 244Q182 215 240 242Z', '#372750');
+  for (let i = 0; i < 9; i++) { const x = 148 + i * 8.4 + J(-2, 2), y = 232 - Math.sin(i * .4) * 5;
+    s += `<path d="M${f(x)} ${f(y)}l-2.4 -7h4.8zM${f(x)} ${f(y - 7)}m-1.6 -1.6a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M${f(x + 3)} ${f(y)}v-13" stroke="#1d1226" stroke-width="1" fill="#1d1226"/>`;
+    if (i % 2 === 0) s += glow(x + 3, y - 15, 12) + path(`M${f(x + 3)} ${f(y - 21)}q4 4.5 0 8q-4 -3 0 -8`, '#ffb13b'); }
+  // castle hill
+  s += path('M150 300C196 252 222 214 270 206C320 198 352 222 385 232V330H150z', '#3d4a52');
+  s += tower(252, 224, 16, 48, '#7b3550') + rect(266, 186, 46, 36, '#9a93b2') + rect(292, 186, 20, 36, '#000', 'opacity=".2"');
+  for (let x = 266; x < 312; x += 8) s += rect(x, 181, 5, 6, '#9a93b2');
+  s += tower(279, 196, 20, 42, '#8a3d55') + tower(310, 224, 15, 40, '#7b3550') + path('M283 222v-13q6-8 12 0v13z', '#2a1f30') + pane(272, 196, 3, 6) + pane(303, 196, 3, 6);
+  s += `<path d="M289 222C286 238 254 240 250 256S226 272 204 286" stroke="#c9a06c" stroke-width="4" fill="none" opacity=".75" stroke-linecap="round"/>`;
+  // lower land, woods and village
+  s += path('M0 262C60 240 120 266 180 262S300 236 385 258V345H0z', '#4d6a48');
+  for (let i = 0; i < 34; i++) { const x = i < 20 ? J(320, 385) : J(96, 150), y = J(244, 272), h = J(12, 22);
+    s += path(`M${f(x)} ${f(y - h)}L${f(x + h * .32)} ${f(y)}L${f(x - h * .32)} ${f(y)}z`, ['#27443a', '#2f5242', '#233a36'][i % 3]); }
+  s += house(236, 268, 24, 15, '#a5493f', '#d9c29a') + house(266, 262, 18, 12, '#6d4a36', '#cbb088') + house(200, 280, 20, 13, '#b4813f', '#e0cba2') + house(296, 278, 28, 18, '#56638c', '#bfae9a') + house(166, 290, 16, 10, '#7a5a3c', '#c9ae84') + house(262, 290, 21, 14, '#8a3d44', '#dcc69c');
+  for (const [x, y] of [[247, 240], [310, 248], [208, 258]]) s += `<path d="M${x} ${y}q-7 -8 0 -15t-1 -16" stroke="#e8dce8" stroke-width="3" fill="none" opacity=".28" stroke-linecap="round"/>`;
+  // fields: furrows fanning down to the water
+  s += path('M0 284C52 270 112 286 156 300L170 338H0z', '#b8903f');
+  for (let i = 0; i < 13; i++) s += `<path d="M${96 + i * 4} ${288 + i * .6}L${-40 + i * 17} 340" stroke="#7d5a2c" stroke-width="2" fill="none" opacity=".75"/>`;
+  s += path('M322 300C344 290 368 288 385 290V340H306z', '#6f8a45');
+  for (let i = 0; i < 6; i++) s += `<path d="M${324 + i * 12} 300L${306 + i * 17} 340" stroke="#4d6a38" stroke-width="2" fill="none"/>`;
+  s += path('M0 330C70 316 130 338 196 328S320 312 385 326V346H0z', '#2f4636');
+  // the mere, with what stands above it reflected
+  s += rect(0, 338, 385, 462, 'url(#tMere)');
+  for (let i = 0; i < 26; i++) s += rect(J(20, 350), J(492, 640), J(8, 30), 1, '#8d7fb8', `opacity="${f(J(.1, .3))}"`);
+  for (const [x, w, c] of [[289, 44, '#a79ac0'], [259, 12, '#8d86a6'], [317, 11, '#8d86a6'], [240, 16, '#ffd577'], [305, 20, '#ffd577'], [208, 12, '#ffd577'], [346, 18, '#fbe7b4'], [180, 26, '#ff9a3c']])
+    for (let k = 0; k < 10; k++) s += rect(x - w / 2 * J(.4, 1) + J(-3, 3), 342 + k * 8 + J(-2, 2), w * J(.4, 1), 1.6, c, `opacity="${f(.5 - k * .045)}"`);
+  for (let i = 0; i < 46; i++) s += rect(J(0, 370), J(342, 488), J(6, 24), .8, '#e8c8d8', `opacity="${f(J(.08, .25))}"`);
+  s += path('M150 358q10 7 24 0l-3 5q-9 4 -18 0z', '#1a1420') + `<path d="M162 358v-17" stroke="#1a1420" stroke-width="1.2"/>` + path('M163 342l11 12h-11z', '#e8dcc4');
+  // the old oak: one tree, four seasons
+  s += path('M14 378C30 350 40 318 38 286C36 258 22 240 4 224L14 218C30 232 40 240 44 252C46 232 44 208 34 186L46 184C58 204 60 224 58 244C68 226 84 214 108 208L112 218C88 228 72 246 66 268C62 298 66 336 90 366L112 378C88 374 70 378 60 384C46 374 30 376 14 378z', '#221724');
+  s += `<path d="M46 300C44 330 40 350 30 368M55 260C58 300 56 340 70 368" stroke="#4a3340" stroke-width="2" fill="none"/>`;
+  const crown = (cx, cy, rx, ry, cols, n, r0, r1) => { let o = ''; for (let i = 0; i < n; i++) { const a = J(0, 6.283), d = Math.sqrt(R()); o += circ(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, J(r0, r1), cols[i % cols.length]); } return o; };
+  s += crown(10, 204, 28, 26, ['#5f9a58', '#7cb566', '#4c8450'], 60, 5, 10) + crown(10, 204, 27, 24, ['#ffd1dc', '#fff0f2'], 26, 1.2, 2.4);   // spring
+  s += crown(40, 166, 34, 28, ['#3f7a3e', '#539a48', '#2f6236'], 80, 6, 11);                                                                       // summer
+  s += crown(84, 188, 30, 25, ['#d9772f', '#eda43c', '#b5522c'], 70, 5, 10);                                                                       // autumn
+  s += `<path d="M104 214C116 208 124 196 128 184M112 209l18 1M118 201l-3 -16M124 192l13 -6M108 213c8 6 16 6 24 12M122 219l4 10" stroke="#221724" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;   // winter
+  for (const [x, y, w] of [[128, 184, 7], [130, 210, 8], [115, 185, 6], [137, 186, 6], [132, 225, 8], [120, 200, 9], [126, 229, 6]]) s += `<ellipse cx="${x}" cy="${y - 2}" rx="${w / 2 + 1}" ry="2.4" fill="#f4f8fa"/>`;
+  for (let i = 0; i < 26; i++) s += i % 2 ? `<ellipse cx="${f(J(70, 150))}" cy="${f(J(220, 330))}" rx="2.6" ry="1.5" fill="${['#eda43c', '#d9772f'][i % 4 >> 1]}" transform="rotate(${f(J(-40, 40))} 100 270)" opacity=".9"/>` : circ(J(118, 180), J(160, 260), J(.8, 1.7), '#fff', 'opacity=".8"');
+  s += path('M0 384C30 370 70 372 118 390L140 412C92 404 40 412 0 420z', '#141522');
+  for (let i = 0; i < 40; i++) { const x = J(0, 122), y = J(378, 396) + x * .1; s += `<path d="M${f(x)} ${f(y)}q${f(J(-3, 3))} -6 ${f(J(-4, 4))} -10" stroke="#141522" stroke-width="1.2" fill="none"/>`; }
+  s += rect(0, 0, 385, 800, '#fff', 'filter="url(#tGrain)" opacity=".16"');
+  return s + '</svg>';
+}
+/* ============ Title screen, save slots and the guided first game ============ */
+const SLOTS = [1, 2, 3], slotKey = n => 'oakmere-slot-' + n;
+let slot = 0, titleOpen = false;   // slot 0 means nothing is being saved yet (the title screen is up)
+
+function readSlot(n) { try { const j = JSON.parse(store.get(slotKey(n))); if (j && j.v === 2 && j.people) return j; } catch (e) {} return null; }
+function moveOldSave() {   // the single save from earlier versions becomes slot 1
+  const old = store.get(KEY); if (old && !store.get(slotKey(1))) { store.set(slotKey(1), old); store.del(KEY); }
+}
+const summary = s => `Year ${Math.floor(s.day / CONFIG.yearDays) + 1}, ${season(s).toLowerCase()} · ${s.people.length} people · ${Math.floor(s.res.gold)} gold${s.abandoned ? ' · abandoned' : s.tut !== undefined ? ' · in tutorial' : ''}`;
+
+function showTitle(view = 'main', confirm = 0) {
+  titleOpen = true; speed = 0; const el = $('title'); el.hidden = false;
+  const any = SLOTS.some(n => readSlot(n));
+  const btn = (act, name, text = '', cls = '', off = false) => `<button class="choice ${cls}" data-title="${act}" ${off ? 'disabled' : ''}><b>${name}</b>${text ? `<span>${text}</span>` : ''}</button>`;
+  if (!el.firstElementChild) el.innerHTML = '<div class="tstage">' + titleArt() + '<div class="tname"><h2>Oakmere</h2><p>Raise a village into a town of renown</p></div><div class="tmenu"></div></div>';
+  el.dataset.view = view;
+  let h = '<div class="card title">';
+  if (view === 'main') h += btn('new', 'New game', 'With a guided first village') + btn('cont', 'Continue', any ? 'Pick a saved village' : 'No saved villages yet', '', !any);
+  else {
+    const making = view === 'new';
+    h += `<p>${making ? 'Choose a slot for your new village.' : 'Choose a village.'}</p>`;
+    for (const n of SLOTS) {
+      const s = readSlot(n);
+      if (making) h += btn('make:' + n, confirm === n ? `Tap again to erase slot ${n}` : `Slot ${n}`, s ? summary(s) : 'Empty', confirm === n ? 'danger' : '');
+      else h += btn('load:' + n, `Slot ${n}`, s ? summary(s) : 'Empty', '', !s);
+    }
+    h += '<button class="back" data-title="back">Back</button>';
+  }
+  el.querySelector('.tmenu').innerHTML = h + '</div>';
+}
+function closeTitle() { titleOpen = false; $('title').hidden = true; }
+function openGame(n, game) {
+  slot = n; closeTitle(); speed = 1; reset(game);
+  menuOpen = false; $('menu').hidden = true; buildMenu();
+  if (S.tut !== undefined) { speed = 0; tutEnter(); }
+  hud();
+  if (S.pending && !S.pending.plan) { S.pending.asked = true; raidCard(); }
+  if (S.abandoned || S.stage) failCard();
+}
+function newVillage(n, tutorial = true) {
+  const game = newGame(null, gen); if (tutorial) game.tut = 0;
+  msgs = []; openGame(n, game); dirty = true; flush();
+}
+function quitToTitle() { flush(); slot = 0; drawer = null; tool = null; sel = null; armed = null; menuOpen = false; $('menu').hidden = true; hud(); showTitle(); }
+$('title').addEventListener('click', e => {
+  const b = e.target.closest('[data-title]'); if (!b) return; const [act, n] = b.dataset.title.split(':');
+  if (act === 'new') showTitle('new'); else if (act === 'cont') showTitle('cont'); else if (act === 'back') showTitle();
+  else if (act === 'load') openGame(+n, readSlot(+n));
+  else if (act === 'make') { if (readSlot(+n) && !b.classList.contains('danger')) showTitle('new', +n); else newVillage(+n); }
+});
+
+/* ---------- the guided first game ---------- */
+// A step is either read-and-tap (no "done"), or waits for you to do something ("done" turns true).
+const BUILD_WHY = {
+  farm: 'People eat every day. A farm grows food.', lumber: 'Wood builds things and heats homes. A lumber camp must touch forest.',
+  cottage: 'New settlers only come when a home is free.', well: 'Everyone drinks. A well draws water.', scribe: 'A scriptorium earns knowledge, which pays for research.'
+};
+const buildStep = id => ({ title: 'Build a ' + BUILDINGS[id].name.toLowerCase(), build: id, done: () => count(S, id) > 0 });
+const TUTORIAL = [
+  { title: 'Welcome, steward', text: 'Your goal: a castle keep and 1000 people. This walk-through shows one full round of how to get there. Time is paused.' },
+  { title: 'Your stores', text: 'The top bar shows what you own. ▲ means it is rising, ▼ falling. Never let food or water hit zero.', hi: () => '#stats' },
+  { title: 'Look around', text: 'Drag the map to move. Pinch, or use + and −, to zoom.', hi: () => '#zoom' },
+  buildStep('farm'), buildStep('lumber'), buildStep('cottage'), buildStep('well'),
+  { title: 'Your people work', text: 'Villagers take jobs by themselves. Workers pay tax, which is your gold. Idle people barely pay.' },
+  buildStep('scribe'),
+  { title: 'Let time run', text: 'Tap the speed button (1×, 4×, 10×) until it moves fast. Wait for 35 knowledge.', hi: () => speed ? '' : '#bSpd', done: () => S.res.know >= TECHS.masonry.cost.know || !!S.done.masonry || !!(S.rs), note: () => `Knowledge ${Math.floor(Math.min(S.res.know, TECHS.masonry.cost.know))} of ${TECHS.masonry.cost.know}` },
+  { title: 'Research Masonry', text: 'Research unlocks new buildings. Open Tech and tap Masonry.', hi: () => drawer === 'tech' ? '[data-tech=masonry]' : '#bTech', done: () => !!S.done.masonry || !!(S.rs) },
+  { title: 'Wait for the discovery', text: 'Close Tech and let time run. The village works while you wait.', hi: () => drawer ? '#bTech' : speed ? '' : '#bSpd', done: () => !!S.done.masonry, note: () => S.rs ? `${Math.ceil(S.rs.left / researchSpeed(S))} days left` : '' },
+  { title: 'Seasons', text: 'Farms boom in autumn and nearly stop in winter. Stock food and wood before the cold.' },
+  { title: 'Raids (practice)', text: 'Later, raiders are spotted days ahead and the game pauses. Try one. Nothing is at stake now. What do you do?', choices: {
+    Fight: 'Knights meet them. Strong defense wins spoils. Weak defense means losses.', Tribute: 'Gold buys them off. No one is hurt, and the price rises each time.', Hide: 'No one dies and gold is safe, but they raid your food and wood.' } },
+  { title: 'If things go wrong', text: 'Long hunger, thirst or misery can empty a village. You get two warnings and a chance to fix it first.' },
+  { title: 'That is the loop', text: 'Feed, house, employ, research, defend, then grow bigger. The bar here will always suggest your next move.' }
+];
+let tutPick = '', tutDay = 0, tutSpot = null;
+const tutStep = () => S.tut === undefined ? null : TUTORIAL[S.tut];
+function spotFor(id) {   // the valid tile nearest the town hall, to point at
+  let best = null, bd = 1e9;
+  for (let y = 0; y < S.size; y++) for (let x = 0; x < S.size; x++) {
+    if (whyNot(S, id, x, y)) continue;
+    const t = tileAt(S, x, y), d = Math.hypot(x - S.hall.x, y - S.hall.y) + (t.t === 'grass' ? 0 : 9) + (x + y < S.hall.x + S.hall.y ? 1.5 : 0);
+    if (d < bd) { bd = d; best = { x, y }; }
+  }
+  return best;
+}
+function tutEnter() {
+  const s = tutStep(); tutPick = ''; tutSpot = null; if (!s) return;
+  if (s.build) { speed = 0; tutSpot = spotFor(s.build); if (tutSpot) { const [ix, iy] = iso(tutSpot.x, tutSpot.y); const [hx, hy] = iso(S.hall.x, S.hall.y); cam.x = (ix + hx) / 2; cam.y = (iy + hy) / 2; } }
+}
+function tutGo(to) {
+  if (to >= TUTORIAL.length) { delete S.tut; speed = 1; say('Tutorial complete. The village is yours.', 'win'); }
+  else { S.tut = to; tutEnter(); }
+  dirty = true; flush(); hud();
+}
+// which control to point at while building: Build, then the tab, then the building, then the map
+function buildHint(id) {
+  const B = BUILDINGS[id];
+  if (tool === id) return ['Now tap the glowing tile, then tap it again.', ''];
+  if (!menuOpen) return ['Tap Build.', '#bBuild'];
+  if (cat !== B.cat) return [`Tap the ${CATS.find(c => c[0] === B.cat)[1]} tab.`, `#tabs [data-cat=${B.cat}]`];
+  return [`Tap ${B.name}.`, `#tray [data-id=${id}]`];
+}
+function tutHtml() {
+  const s = tutStep(); let body = s.text || '', extra = '';
+  if (s.build) body = `${BUILD_WHY[s.build]}<b class="tdo">👉 ${buildHint(s.build)[0]}</b>`;
+  if (s.note && s.note()) extra += `<div class="tnote">${s.note()}</div>`;
+  if (s.choices) extra += '<div class="tpick">' + Object.keys(s.choices).map(k => `<button data-pick="${k}" aria-pressed="${tutPick === k}">${k}</button>`).join('') + '</div>' + (tutPick ? `<div class="tnote">${s.choices[tutPick]}</div>` : '');
+  const ready = s.done ? s.done() : !s.choices || !!tutPick;
+  return `<div class="tut"><div class="thead"><b>${s.title}</b><span>${S.tut + 1} of ${TUTORIAL.length}</span></div><div>${body}</div>${extra}<div class="tbtns"><button data-tut="skip" class="skip">Skip tutorial</button>${ready ? `<button data-tut="next" class="next">${S.tut === TUTORIAL.length - 1 ? 'Start playing' : 'Next'}</button>` : '<span class="wait">Your turn</span>'}</div></div>`;
+}
+function tutMark() {   // put the pulsing outline on whatever the current step is about
+  for (const e of document.querySelectorAll('.tut-hi')) e.classList.remove('tut-hi');
+  const s = tutStep(); $('app').classList.toggle('tutoring', !!s && !titleOpen); if (!s || titleOpen) return;
+  const q = s.build ? buildHint(s.build)[1] : s.hi ? s.hi() : ''; if (!q) return;
+  const el = document.querySelector(q); if (!el) return; el.classList.add('tut-hi');
+  if (q.startsWith('[data-tech') && tutPick !== q) { tutPick = q; el.scrollIntoView({ block: 'center' }); }
+}
+$('top').addEventListener('click', e => {
+  const t = e.target.closest('[data-tut]'), c = e.target.closest('[data-pick]');
+  if (c) { tutPick = c.dataset.pick; hud(); }
+  else if (t) tutGo(t.dataset.tut === 'skip' ? TUTORIAL.length : S.tut + 1);
+});
+// a finished building moves the walk-through on by itself
+function tutAuto() { const s = tutStep(); if (s && s.build && s.done()) { tool = null; armed = null; menuOpen = false; $('menu').hidden = true; tutGo(S.tut + 1); return true; } return false; }
+
+/* ---------- start ---------- */
+function quickStart() { if (!titleOpen) return; if (readSlot(1)) openGame(1, readSlot(1)); else newVillage(1, false); }   // used by the tests
+function start(data) {
+  try { const g2 = JSON.parse(store.get(GKEY)); if (g2) gen = { ...gen, ...g2 }; } catch (e) {}
+  moveOldSave();
+  if (data && data.S) { slot = data.slot || 1; reset(data.S); buildMenu(); hud(); }
+  else { reset(newGame(1234, gen)); speed = 0; buildMenu(); hud(); showTitle(); }
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => (slot ? { S, slot } : {}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 </script>
-
-</body></html>

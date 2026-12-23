@@ -1,0 +1,5 @@
+tests/*.png
+tests/sim.js
+tests/ui.js
+tests/menu.js
+tests/art.js

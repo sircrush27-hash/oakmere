@@ -1,0 +1,10 @@
+const {chromium}=require('playwright'), fs=require('fs');
+(async()=>{const b=await chromium.launch();const errs=[];const c=await b.newContext({viewport:{width:385,height:490},deviceScaleFactor:2,isMobile:true,hasTouch:true});const p=await c.newPage();await p.route('https://**',r=>r.abort());p.on('pageerror',e=>errs.push(e.message));
+fs.writeFileSync(__dirname+'/wrap.html','<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+fs.readFileSync(__dirname+'/../index.html','utf8'));
+await p.goto('file://'+__dirname+'/wrap.html');await p.evaluate(()=>quickStart());await p.waitForTimeout(500);
+await p.evaluate(()=>{const put=(id,l,lv=1)=>l.forEach(([x,y])=>{const t=tileAt(S,x,y);t.t='grass';t.b=id;t.l=lv});const H=S.hall.x,Y=S.hall.y;put('cottage',[[H,Y+2],[H+1,Y+2],[H+2,Y+2]],2);put('farm',[[H-3,Y-1],[H-3,Y]]);put('market',[[H+1,Y]]);
+ S.done.masonry=true;techSeen=new Set(Object.keys(S.done));Object.assign(S.res,{gold:111992,wood:6300,stone:6300,food:6300,water:6300,oil:6300,know:999});for(let i=0;i<60;i++)S.people.push(newPerson(S));assign(S);speed=0;S.rs={id:'architecture',left:30,total:54};S.weather={k:'rain',left:3};S.delta={gold:3,wood:-2,food:-1,stone:1,water:2,oil:-1,know:1};sel={x:H,y:Y+2};hud();});
+await p.waitForTimeout(300);
+const m=await p.evaluate(()=>{const R=id=>document.getElementById(id).getBoundingClientRect();const cells=[...document.querySelectorAll('#stats .stat')].filter(e=>e.offsetParent);return {hud:Math.round(R('hudtop').bottom),infoTop:Math.round(R('info').top),shown:cells.map(e=>e.dataset.k),clipped:cells.filter(e=>[...e.children].some(x=>x.offsetParent&&x.getBoundingClientRect().right>e.getBoundingClientRect().right+.5)).map(e=>e.dataset.k)}});
+console.log(JSON.stringify(m),'clear strip',m.infoTop-m.hud);await p.screenshot({path:__dirname+'/hud.png'});console.log(errs);
+const {ok,done}=require('./check.js');ok('8 stats visible',m.shown.length===8,m.shown);ok('no clipped stats',!m.clipped.length,m.clipped);ok('clear strip >= 235',m.infoTop-m.hud>=235,m.infoTop-m.hud);done();await b.close();})();
