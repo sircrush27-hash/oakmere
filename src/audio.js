@@ -16,8 +16,8 @@ function held(d, f, partials, { detune = [0], vib = 0, rate = 5, breath = 0 } = 
   }
   if (breath) { let lp = 0; for (let i = 0; i < n; i++) { lp += .12 * (Math.random() * 2 - 1 - lp); d[i] += lp * breath; } const k = 1600; for (let i = 0; i < k; i++) { const w = i / k; d[i] = d[i] * w + d[n - k + i] * (1 - w); } }
 }
-function pluck(d, f, bright, decay) {   // Karplus-Strong: a burst of noise going round a tuned delay line
-  const L = RATE / f, size = Math.ceil(L) + 2, line = new Float32Array(size); let w = 0, lp = 0;
+function pluck(d, f, bright, decay, lag = 0) {   // Karplus-Strong: a burst of noise going round a tuned delay line
+  const L = RATE / f - lag, size = Math.ceil(L) + 2, line = new Float32Array(size); let w = 0, lp = 0;
   for (let i = 0; i < size; i++) { lp += bright * (Math.random() * 2 - 1 - lp); line[i] = lp; }
   let prev = 0;
   for (let i = 0; i < d.length; i++) {
@@ -40,10 +40,16 @@ const INST = {
   bass:    { loop: 1, a: .03, r: .15, vol: .6, make: (d, f) => held(d, f, [1, .4, .18, .06]) },
   harp:    { len: 2.4, vol: .75, make: (d, f) => pluck(d, f, .55, .996) },
   lute:    { len: 1.6, vol: .65, make: (d, f) => pluck(d, f, .85, .993) },
+  lutet:   { len: 1.6, vol: .65, make: (d, f) => pluck(d, f, .85, .993, .45) },
+  harpt:   { len: 2.4, vol: .75, make: (d, f) => pluck(d, f, .55, .996, .45) },
   bell:    { len: 3, vol: .35, make: (d, f) => struck(d, f, [[1, 1, 1], [2.76, .5, .6], [5.4, .25, .3], [8.9, .1, .15]]) },
   timp:    { len: 1.6, vol: .9, make: (d, f) => { struck(d, f, [[1, 1, .5, .25], [1.5, .4, .3], [2, .2, .2]]); const n = new Float32Array(2400); hiss(n, .02, .4); n.forEach((v, i) => d[i] += v * .25); } },
   drum:    { len: .5, vol: .7, make: (d, f) => { struck(d, f, [[1, 1, .09, .8], [1.6, .3, .05]]); const n = new Float32Array(1200); hiss(n, .012, .2); n.forEach((v, i) => d[i] += v * .4); } },
   shaker:  { len: .15, vol: .25, make: d => hiss(d, .03, .75) },
+  anvil:   { len: 1.3, vol: .42, make: (d, f) => { struck(d, f, [[1, 1, .3], [1.004, .5, .4], [2, .7, .2], [3, .5, .12], [5.98, .3, .06]]); const n = new Float32Array(900); hiss(n, .006, .7); n.forEach((v, i) => d[i] += v * .9); } },
+  snare:   { len: .35, vol: .6, make: (d, f) => { struck(d, f, [[1, .7, .06, .5], [1.7, .35, .04]]); const n = new Float32Array(d.length); hiss(n, .07, .5); n.forEach((v, i) => d[i] += v * .9); } },
+  hat:     { len: .09, vol: .3, make: d => hiss(d, .016, .92) },
+  openhat: { len: .5, vol: .24, make: d => hiss(d, .14, .92) },
   cymbal:  { len: 3.5, vol: .3, make: d => hiss(d, .9, .6) }
 };
 const bank = new Map();   // recordings made so far
@@ -77,7 +83,7 @@ function note(ctx, out, name, midi, at, dur, vel = 1, pan = 0, bend = 0) {
 }
 
 /* ---------- the three pieces (all original) ---------- */
-const CH = { Dm: [50, 57, 62, 65], Bb: [46, 53, 58, 62], F: [41, 53, 57, 60], C: [48, 55, 60, 64], Gm: [43, 55, 58, 62], A: [45, 52, 57, 61], Am: [45, 52, 57, 60], G: [43, 55, 59, 62], D: [50, 57, 62, 66], Em: [40, 52, 55, 59] };
+const CH = { Dm: [50, 57, 62, 65], Bb: [46, 53, 58, 62], F: [41, 53, 57, 60], C: [48, 55, 60, 64], Gm: [43, 55, 58, 62], A: [45, 52, 57, 61], Am: [45, 52, 57, 60], G: [43, 55, 59, 62], D: [50, 57, 62, 66], Em: [40, 52, 55, 59], Eb: [39, 51, 55, 58], Bm: [47, 54, 59, 62] };
 function song(bpm, beats, bars) {
   const s = { bpm, beats, bars, len: beats * bars, ev: [] };
   s.add = (inst, beat, midi, dur, vel = 1, pan = 0) => s.ev.push({ inst, beat, midi, dur, vel, pan });
@@ -86,67 +92,112 @@ function song(bpm, beats, bars) {
   return s;
 }
 const SONGS = {
-  title() {   // slow waltz in D minor: harp, strings, a flute that sings the second time round
-    const s = song(76, 3, 16), prog = 'Dm Bb F C Dm Gm A A Bb C F Dm Gm Bb A Dm'.split(' ');
-    prog.forEach((c, i) => { const k = CH[c], t = i * 3;
-      s.add('bass', t, k[0] - (k[0] > 45 ? 12 : 0), 2.8, .6);
-      [k[1], k[2], k[3], k[2] + 12, k[3], k[2]].forEach((m, j) => s.add('harp', t + j * .5, m, 1, j ? .6 : .85, j % 2 ? .25 : -.25));
-      for (const m of k.slice(1)) s.add('strings', t, m, 2.9, .28, (m % 5 - 2) * .2);
-      if (i >= 8) s.add('choir', t, k[2] + 12, 2.9, .2);
+  title() {   // a knights' march in D: horns carry the tune, a flute joins them the second time round
+    const s = song(104, 4, 16), prog = 'D G D A Bm G A D G D Em A G A D D'.split(' ');
+    prog.forEach((c, i) => { const k = CH[c], t = i * 4, low = k[0] - (k[0] > 45 ? 12 : 0);
+      s.add('bass', t, low, 1.6, .75); s.add('bass', t + 2, low + 7, 1.6, .55);
+      for (const m of k.slice(1)) s.add('strings', t, m, 3.9, .22, (m % 5 - 2) * .2);
+      for (let b = 0; b < 8; b++) s.add('harp', t + b * .5, k[[1, 2, 3, 2][b % 4]], .5, b % 2 ? .3 : .45, b % 2 ? .3 : -.3);
+      s.add('timp', t, 38, 1, i % 4 ? .35 : .65);
+      for (const [b, v] of [[1, .6], [1.75, .25], [2, .35], [3, .6], [3.5, .3], [3.75, .35]]) s.add('snare', t + b, 60, .2, v, .15);
+      for (let b = 0; b < 8; b++) s.add(b === 7 && i % 2 ? 'openhat' : 'hat', t + b * .5, 60, .1, b % 2 ? .5 : .85, .35);
+      if (i % 4 === 3) for (const b of [3.25, 3.5, 3.75]) s.add('hat', t + b, 60, .1, .6, .35);
+      if (i >= 8) s.add('choir', t, k[3], 3.9, .2);
     });
-    s.tune('flute', 0, '74:2 77:1 | 74:3 | 72:2 69:1 | 72:3 | 74:2 77:1 | 79:2 82:1 | 81:3 | 76:3', .65, .15);
-    s.tune('flute', 8, '77:2 74:1 | 79:2 76:1 | 81:2 84:1 | 86:3 | 82:2 79:1 | 77:2 74:1 | 73:2 76:1 | 74:3', .8, .15);
-    s.add('bell', 0, 86, 2, .5); s.add('bell', 24, 81, 2, .4);
+    const a = '62:1 62:.75 62:.25 69:2 | 71:1.5 69:.5 67:1 71:1 | 69:1.5 66:.5 62:1 66:1 | 64:3 r:1 | 66:1 66:.75 66:.25 71:2 | 74:1.5 71:.5 67:1 71:1 | 69:1.5 67:.5 64:1 61:1 | 62:3 r:1';
+    const b = '71:1.5 74:.5 79:2 | 78:1.5 76:.5 74:2 | 76:1 74:1 71:1 76:1 | 73:2 69:2 | 71:1.5 74:.5 79:2 | 81:1.5 79:.5 76:1 73:1 | 74:1 69:.75 69:.25 74:1 78:1 | 74:3 r:1';
+    s.tune('horn', 0, a, 1, -.1); s.tune('horn', 8, b, .95, -.15); s.tune('flute', 8, b, .4, .25);
+    s.add('cymbal', 0, 60, 2, .75); s.add('cymbal', 16, 60, 2, .4); s.add('cymbal', 32, 60, 2, .75); s.add('cymbal', 48, 60, 2, .4);
+    for (const e of s.ev) e.beat += 8;
+    s.len += 8; s.from = 8;
+    // tah, ta-ta-tah: two bars of drums and cymbals to open
+    s.add('cymbal', 0, 60, 3, .9); s.add('timp', 0, 38, 1.5, .9);
+    for (const t of [0, 4]) { for (const [b, v] of [[0, 1], [1, .55], [1.25, .5], [1.5, .6], [2, .95], [3, .55], [3.25, .5], [3.5, .6]]) { s.add('snare', t + b, 60, .2, v); s.add('drum', t + b, 43, .2, v * .5); }
+      for (let b = 0; b < 16; b++) s.add('hat', t + b * .25, 60, .1, b % 4 ? .4 : .8, .35);
+      s.add('openhat', t + 2.5, 60, .4, .8, .35); s.add('timp', t + 2, 38, 1, .6); }
+    for (let b = 0; b < 4; b++) s.add('snare', 7 + b * .25, 60, .2, .4 + b * .18);
+    s.add('cymbal', 8, 60, 3, .5);
     return s;
   },
   build() {   // easy working tune: lute, recorder, hand drum. Two halves so it does not wear thin
-    const s = song(92, 4, 32);
+    const s = song(92, 4, 32); s.soft = 2200; s.level = .8;
     const A = 'Dm C Dm G F C Gm A'.split(' '), B = 'F C Gm Dm Bb F C Dm'.split(' ');
     [...A, ...A, ...B, ...B].forEach((c, i) => { const k = CH[c], t = i * 4, second = i >= 8;
       s.add('bass', t, k[0] - (k[0] > 45 ? 12 : 0), 1.6, .7); s.add('bass', t + 2, k[1] - 12, 1.6, .5);
-      [[0, 1], [.5, 2], [1, 3], [1.5, 2], [2, 1], [2.5, 2], [3, 3], [3.5, 2]].forEach(([b, n]) => s.add('lute', t + b, k[n], .5, b % 1 ? .38 : .55, -.3));
+      [[0, 1], [.5, 2], [1, 3], [1.5, 2], [2, 1], [2.5, 2], [3, 3], [3.5, 2]].forEach(([b, n]) => s.add('lute', t + b, k[n], .5, b % 1 ? .24 : .34, -.3));
       if (second) { s.add('drum', t, 43, .3, .5); s.add('drum', t + 1.5, 55, .3, .25); s.add('drum', t + 2, 43, .3, .4); for (let b = .5; b < 4; b++) s.add('shaker', t + b, 60, .1, .5, .3); }
       if (i >= 16) for (const m of k.slice(1)) s.add('strings', t, m, 3.9, .16, (m % 3 - 1) * .4);
     });
     const a = '74:1.5 77:.5 81:2 | 79:1 76:1 72:2 | 74:1 77:1 81:1 77:1 | 79:2 74:2 | 77:1.5 79:.5 81:2 | 79:1 76:1 79:2 | 82:1 81:1 79:1 77:1 | 76:3 r:1';
     const b = '81:2 77:1 81:1 | 84:2 79:2 | 82:1 81:1 79:2 | 81:2 74:2 | 77:1 74:1 70:2 | 72:1 77:1 81:2 | 79:1 76:1 72:1 76:1 | 74:3 r:1';
-    s.tune('flute', 8, a, .55, .25); s.tune('flute', 16, b, .65, .25); s.tune('harp', 24, b, .7, .35);
+    s.tune('flute', 8, a, .24, .25); s.tune('flute', 16, b, .28, .25); s.tune('harp', 24, b, .34, .35);
     return s;
   },
-  intro() {   // follows the cutscene: dawn, settlers, growth, raiders, the keep. One bar is 3 seconds
-    const s = song(80, 4, 16), chord = (bar, c, inst, vel, len = 3.9) => CH[c].slice(1).forEach((m, j) => s.add(inst, bar * 4, m, len, vel, (j - 1) * .4));
+  intro() {   // the forge: follows the cutscene's five scenes of 5, 4, 4, 4 and 5 bars
+    const s = song(112, 4, 22); s.level = .72; const chord = (bar, c, inst, vel, len = 3.9) => CH[c].slice(1).forEach((m, j) => s.add(inst, bar * 4, m, len, vel, (j - 1) * .4));
     const low = (bar, c, vel = .7, len = 3.9) => s.add('bass', bar * 4, CH[c][0] - (CH[c][0] > 45 ? 12 : 0), len, vel);
-    // dawn (bars 0-3)
-    ['Dm', 'Bb', 'Dm', 'C'].forEach((c, i) => { chord(i, c, 'strings', .3); low(i, c, .45); });
-    s.add('bell', 0, 86, 2, .8, .3); s.add('bell', 6, 81, 2, .5, -.3); s.add('bell', 10, 84, 2, .4, .2);
-    s.tune('flute', 1, '69:1 74:1 76:1 77:1 | 81:3 79:1 | 76:4', .8);
-    // settlers (4-6)
-    ['F', 'C', 'Dm'].forEach((c, i) => { const k = CH[c], t = (4 + i) * 4; low(4 + i, c, .7, 1.6); s.add('bass', t + 2, k[1] - 12, 1.6, .55);
-      for (let b = 0; b < 8; b++) s.add('lute', t + b * .5, k[[1, 2, 3, 2][b % 4]], .5, .55, -.3);
-      s.add('drum', t, 43, .3, .5); s.add('drum', t + 2, 43, .3, .4); s.add('drum', t + 3.5, 55, .3, .25); });
-    s.tune('flute', 4, '72:1.5 74:.5 77:2 | 76:1 79:1 76:2 | 74:1 77:1 81:2', .75, .2);
-    // growth (7-9)
-    ['Bb', 'F', 'C'].forEach((c, i) => { const k = CH[c], t = (7 + i) * 4; chord(7 + i, c, 'strings', .42); low(7 + i, c, .8);
-      for (let b = 0; b < 8; b++) s.add('harp', t + b * .5, k[[1, 2, 3, 2][b % 4]] + 12, .5, .5, .3);
-      for (let b = 0; b < 4; b++) { s.add('drum', t + b, b % 2 ? 55 : 43, .3, b % 2 ? .35 : .6); s.add('shaker', t + b + .5, 60, .1, .7); } });
-    s.tune('flute', 7, '82:2 81:1 77:1 | 81:2 84:2 | 84:1 83:1 84:1 88:1', .75, .1); s.tune('horn', 7, '65:4 | 69:4 | 72:4', .5, -.2);
-    // raiders (10-12)
-    ['Dm', 'Gm', 'A'].forEach((c, i) => { const t = (10 + i) * 4; low(10 + i, c, 1);
-      for (let b = 0; b < 16; b++) s.add('strings', t + b * .25, CH[c][b % 2 ? 2 : 1] - 12, .2, .5, b % 2 ? .4 : -.4);
-      s.add('timp', t, 38, 1, .9); s.add('timp', t + 1.5, 38, 1, .5); s.add('timp', t + 2, 45, 1, .7); if (i === 2) for (let b = 0; b < 8; b++) s.add('timp', t + 2 + b * .25, 45, .2, .25 + b * .09); });
-    s.tune('horn', 10, '62:2 65:1 62:1 | 67:2 70:2 | 69:2 73:2', .9);
-    s.add('cymbal', 51, 60, 1, .7);
-    // the keep at sunrise (13-15)
-    s.add('cymbal', 52, 60, 3, 1); s.add('timp', 52, 38, 2, 1);
-    ['D', 'G', 'D'].forEach((c, i) => { chord(13 + i, c, 'strings', .45, i === 2 ? 5 : 3.9); chord(13 + i, c, 'choir', .42, i === 2 ? 5 : 3.9); low(13 + i, c, .9, i === 2 ? 5 : 3.9); });
-    s.tune('horn', 13, '74:2 78:1 81:1 | 83:2 79:2 | 86:5', .9); s.tune('flute', 13, '81:4 | 86:2 83:2 | 90:5', .5, .3);
-    for (let b = 0; b < 8; b++) s.add('harp', 60 + b * .18, [62, 66, 69, 74, 78, 81, 86, 90][b], 1, .7, b / 8 - .4);
-    s.add('timp', 60, 38, 2, 1); s.add('bell', 60, 86, 3, .9); s.add('cymbal', 60, 60, 3, .5);
+    const hammer = (bar, v = 1) => { for (const [b, m, k] of [[0, 81, 1], [1.5, 88, .3], [1.75, 88, .22], [2, 81, .65], [3.5, 88, .3]]) s.add('anvil', bar * 4 + b, m, .5, k * v, b % 2 ? .3 : .1); };
+    // lead-in (bars 0-4): one great blow, then everything winds tighter until it stops dead for a beat
+    s.add('timp', 0, 38, 2, 1.1); s.add('anvil', 0, 74, 2, 1.2); s.add('cymbal', 0, 60, 3, .5); s.add('bell', 0, 74, 3, .7);
+    ['Dm', 'Dm', 'Bb', 'Gm'].forEach((c, i) => { chord(i, c, 'strings', .22 + i * .09); chord(i, c, 'choir', .18 + i * .07); low(i, c, .55 + i * .12); });
+    CH.A.slice(1).forEach((m, j) => { s.add('strings', 16, m + 12, 2.6, .5, (j - 1) * .4); s.add('choir', 16, m, 2.6, .5); }); s.add('bass', 16, 45, 2.6, 1);
+    s.tune('horn', 0, '62:3 69:1 | 69:4 | 70:3 74:1 | 74:2 79:2', .8, -.15); s.tune('horn', 4, '76:1 79:1 81:.75 r:1.25', 1, -.15);
+    for (let b = 4; b < 8; b += 2) s.add('anvil', b, 74, .5, .5);
+    for (let b = 8; b < 12; b++) { s.add('anvil', b, 74, .5, .4 + (b - 8) * .06); s.add('timp', b, 34, .5, .35 + (b - 8) * .05); }
+    for (let b = 12; b < 16; b += .5) { s.add('anvil', b, b % 1 ? 86 : 79, .25, .3 + (b - 12) * .1); s.add('drum', b, 43, .2, .3 + (b - 12) * .1); }
+    for (let b = 16; b < 19; b += .25) { s.add('drum', b, 55, .2, .3 + (b - 16) * .25, .2); s.add('timp', b, 45, .2, .2 + (b - 16) * .27); if (b >= 18) s.add('anvil', b, 88, .2, .5); }
+    // the drop (beat 20) and the settlers (5-8): the whole band at once
+    for (const b of [20, 28]) s.add('cymbal', b, 60, 3, b === 20 ? 1 : .5);
+    s.add('timp', 20, 38, 2, 1.2); s.add('anvil', 20, 74, 2, 1.2); s.add('bell', 20, 86, 3, .8);
+    ['Dm', 'F', 'C', 'Dm'].forEach((c, i) => { const k = CH[c], bar = 5 + i; chord(bar, c, 'strings', .42); chord(bar, c, 'choir', .26); hammer(bar, 1);
+      for (let b = 0; b < 8; b++) { s.add('bass', bar * 4 + b * .5, k[0] - (k[0] > 45 ? 12 : 0), .4, b % 2 ? .55 : .9); s.add('lutet', bar * 4 + b * .5, k[[1, 2, 3, 2][b % 4]], .5, .5, -.35); }
+      for (let b = 0; b < 4; b++) { s.add('drum', bar * 4 + b, 43, .3, .75); s.add('drum', bar * 4 + b + .5, 55, .2, .3, .2); }
+      s.add('timp', bar * 4, 38, 1, .7); });
+    s.tune('horn', 5, '62:1.5 69:.5 69:1 74:1 | 72:1.5 77:.5 81:2 | 79:1.5 76:.5 72:1 76:1 | 74:3 r:1', 1, -.15);
+    s.tune('flute', 5, '74:1.5 81:.5 81:1 86:1 | 84:1.5 89:.5 93:2 | 91:1.5 88:.5 84:1 88:1 | 86:3 r:1', .35, .25);
+    // growth (9-12): the whole town at work
+    ['Bb', 'F', 'Gm', 'A'].forEach((c, i) => { const k = CH[c], bar = 9 + i; chord(bar, c, 'strings', .4); low(bar, c, .85); hammer(bar, .9);
+      for (let b = 0; b < 8; b++) s.add('harpt', bar * 4 + b * .5, k[[1, 2, 3, 2][b % 4]] + 12, .5, .45, .35);
+      for (let b = 0; b < 4; b++) s.add('drum', bar * 4 + b, b % 2 ? 55 : 43, .3, b % 2 ? .35 : .6); });
+    s.tune('horn', 9, '70:1.5 74:.5 77:2 | 72:1.5 77:.5 81:2 | 79:1.5 77:.5 74:1 70:1 | 73:2 76:2', .8, -.2);
+    s.tune('flute', 9, '82:4 | 84:4 | 86:2 82:2 | 85:4', .35, .25);
+    // lead-in to the raiders: their sixteenths creep in underneath, so the quicker pulse is already running when they arrive
+    for (let b = 40; b < 52; b += .25) { const k = CH[b < 44 ? 'F' : b < 48 ? 'Gm' : 'A']; s.add('strings', b, k[(b * 4) % 2 ? 2 : 1] - 12, .2, .08 + (b - 40) * .033, (b * 4) % 2 ? .4 : -.4); }
+    for (let b = 48; b < 52; b += .5) s.add('timp', b, 45, .25, .15 + (b - 48) * .14);
+    // raiders (13-16): the hammer stops; low drums and a restless figure
+    ['Dm', 'Gm', 'Dm', 'A'].forEach((c, i) => { const t = (13 + i) * 4; low(13 + i, c, 1);
+      for (let b = 0; b < 16; b++) s.add('strings', t + b * .25, CH[c][b % 2 ? 2 : 1] - 12, .2, .48, b % 2 ? .4 : -.4);
+      s.add('timp', t, 38, 1, .9); s.add('timp', t + 1.5, 38, 1, .5); s.add('timp', t + 2, 45, 1, .7); });
+    s.tune('horn', 13, '50:2 57:2 | 58:2 55:2 | 57:1 62:1 65:1 69:1 | 69:2 73:2', .95);
+    s.add('cymbal', 67, 60, 1, .7);
+    // lead-in to the ending: the hammer strikes every three sixteenths against the old beat. That spacing IS the new beat.
+    for (let j = 0; j < 16; j++) { const b = 56 + j * .75, v = .3 + j * .045; s.add('anvil', b, b < 64 ? 74 : 81, .4, v, .15); s.add('snare', b, 60, .2, v * .8); if (j >= 8) s.add('timp', b, b < 64 ? 38 : 45, .4, v * .8); }
+    // the keep at sunrise: straight into 149 beats a minute (four for every three), steady to the end on D; played once
+    const patter = (inst, b, m, d, v, pan = 0) => s.add(inst, 68 + b * .75, m, d * .75, v, pan);
+    s.add('cymbal', 68, 60, 3, .8); s.add('timp', 68, 38, 2, .9);
+    for (let b = 0; b < 8; b++) { patter('anvil', b, 74, .5, b % 4 ? .7 : .9, .15); patter('snare', b, 60, .2, .5); }
+    ['D', 'G', 'D', 'G', 'Bm', 'A'].forEach((c, i) => { const k = CH[c], t = i * 4;
+      for (const m of k.slice(1)) { patter('strings', t, m, 3.8, .28, (m % 5 - 2) * .2); if (i < 4) patter('choir', t, m, 3.8, .22); }
+      for (let b = 0; b < 16; b++) { patter('lutet', t + b * .25, k[[1, 2, 3, 2][b % 4]] + (b % 8 < 4 ? 0 : 12), .25, b % 4 ? .28 : .46, -.35); patter('shaker', t + b * .25, 60, .1, b % 4 === 2 ? .8 : .4, .3); }
+      for (let b = 0; b < 8; b++) patter('bass', t + b * .5, (k[0] > 45 ? k[0] - 12 : k[0]) + (b % 2 ? 12 : 0), .35, .7);
+      for (const b of [.75, 1.5, 2.25, 2.75, 3.5]) patter('anvil', t + b, k[3] + 24, .25, .22, .35);
+      patter('drum', t, 43, .3, .6); patter('drum', t + 2, 43, .3, .5); patter('drum', t + 1, 55, .2, .35); patter('drum', t + 3, 55, .2, .35); });
+    ['74:.5 74:.5 81:1 r:.5 78:.5 81:1', '79:.5 79:.5 83:1 r:.5 81:.5 79:1', '78:.5 81:.5 86:1 r:.5 81:.5 78:1', '83:.5 81:.5 79:1 r:.5 78:.5 79:1', '78:.5 78:.5 83:1 r:.5 81:.5 78:1', '81:.5 81:.5 85:1 r:.5 81:.5 76:1'].forEach((bar, i) => { let b = i * 4; for (const tok of bar.split(' ')) { const [m, d] = tok.split(':'); if (m !== 'r') patter('horn', b, +m - 12, +d * .8, .7, -.15); b += +d; } });
+    for (let b = 0; b < 16; b++) { patter('flute', 20 + b * .25, [69, 73, 76, 81][b % 4] + 12, .2, .22 + b * .015, .25); patter('timp', 20 + b * .25, 45, .2, .15 + b * .05); }
+    // the last stroke
+    for (const m of CH.D.slice(1)) { patter('strings', 24, m, 4, .45); patter('choir', 24, m, 4, .4); }
+    patter('bass', 24, 38, 4, 1); patter('horn', 24, 74, 4, .9); patter('flute', 24, 86, 4, .35, .25);
+    patter('timp', 24, 38, 2, 1); patter('anvil', 24, 74, 2, 1.1); patter('bell', 24, 86, 3, .8); patter('cymbal', 24, 60, 3, .8);
     return s;
   }
 };
 const LOOPS = { title: true, build: true, intro: false }, built = {};
 const getSong = n => built[n] || (built[n] = (() => { const s = SONGS[n](); s.ev.sort((a, b) => a.beat - b.beat); return s; })());
+function channel(ctx, out, s) {   // where a song's notes go: straight through, or softened for background music
+  if (!s.soft && !s.level) return out;
+  const g = ctx.createGain(); g.gain.value = s.level || 1; g.connect(out); if (!s.soft) return g;
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = s.soft; f.Q.value = .5; f.connect(g); return f;
+}
 function prepare(ctx, name) { for (const e of getSong(name).ev) sample(ctx, e.inst, e.midi); }   // make the recordings before the first note
 
 // make the recordings a few at a time while the title screen sits there, so the first tap does not stall the phone
@@ -169,13 +220,13 @@ function stopMusic(fade = .8) {
   const t = p.ctx.currentTime; p.out.gain.cancelScheduledValues(t); p.out.gain.setValueAtTime(p.out.gain.value, t); p.out.gain.linearRampToValueAtTime(0, t + fade); setTimeout(() => p.out.disconnect(), fade * 1000 + 200);
 }
 function startSong(name) {
-  const m = audio(), ctx = m.ctx; prepare(ctx, name); const s = getSong(name), spb = 60 / s.bpm, out = ctx.createGain(); out.connect(m.music);
+  const m = audio(), ctx = m.ctx; prepare(ctx, name); const s = getSong(name), spb = 60 / s.bpm, out = ctx.createGain(); out.connect(m.music); const into = channel(ctx, out, s);
   const p = { name, ctx, out, i: 0, loop: 0, t0: ctx.currentTime + .12 };
   const pump = () => {
     for (;;) {
-      if (p.i >= s.ev.length) { if (!LOOPS[name]) { clearInterval(p.timer); return; } p.i = 0; p.loop++; }
-      const e = s.ev[p.i], at = p.t0 + (p.loop * s.len + e.beat) * spb; if (at > ctx.currentTime + .5) return;
-      p.i++; if (at > ctx.currentTime - .05) note(ctx, out, e.inst, e.midi, Math.max(at, ctx.currentTime), e.dur * spb, e.vel, e.pan);   // notes missed while the phone slept are dropped
+      if (p.i >= s.ev.length) { if (!LOOPS[name]) { clearInterval(p.timer); return; } p.i = s.ev.findIndex(e => e.beat >= (s.from || 0)); p.loop++; }
+      const e = s.ev[p.i], at = p.t0 + (p.loop * (s.len - (s.from || 0)) + e.beat) * spb; if (at > ctx.currentTime + .5) return;
+      p.i++; if (at > ctx.currentTime - .05) note(ctx, into, e.inst, e.midi, Math.max(at, ctx.currentTime), e.dur * spb, e.vel, e.pan);   // notes missed while the phone slept are dropped
     }
   };
   playing = p; p.timer = setInterval(pump, 100); pump();

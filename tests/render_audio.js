@@ -6,10 +6,11 @@ const { chromium } = require('playwright'), fs = require('fs');
   for (const name of ['intro', 'title', 'build', 'effects']) {
     const r = await pg.evaluate(async name => {
       const t0 = performance.now(), fx = ['tap', 'open', 'place', 'upgrade', 'demolish', 'error', 'good', 'alert', 'fanfare', 'birds'];
-      const s = name === 'effects' ? null : getSong(name), spb = s && 60 / s.bpm, secs = s ? s.len * spb + 3 : fx.length * 1.6 + 2;
+      const s = name === 'effects' ? null : getSong(name), spb = s && 60 / s.bpm, again = s && s.from !== undefined ? s.len - s.from : 0, secs = s ? (s.len + again) * spb + 3 : fx.length * 1.6 + 2;
       const ctx = new OfflineAudioContext(2, Math.ceil(secs * 44100), 44100), m = desk(ctx);
-      if (s) for (const e of s.ev) note(ctx, m.music, e.inst, e.midi, .05 + e.beat * spb, e.dur * spb, e.vel, e.pan);
+      const into = s && channel(ctx, m.music, s); if (s) for (const e of s.ev) note(ctx, into, e.inst, e.midi, .05 + e.beat * spb, e.dur * spb, e.vel, e.pan);
       else fx.forEach((k, i) => FX[k].forEach(([inst, midi, at, len, vel, bend]) => note(ctx, m.fx, inst, midi, .1 + i * 1.6 + at, len, vel, 0, bend)));
+      if (again) for (const e of s.ev) if (e.beat >= s.from) note(ctx, into, e.inst, e.midi, .05 + (e.beat + again) * spb, e.dur * spb, e.vel, e.pan);   // a second round, to hear the join
       const made = performance.now() - t0, buf = await ctx.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1), pcm = new Int16Array(L.length * 2);
       let peak = 0, sq = 0, clipped = 0; for (let i = 0; i < L.length; i++) { for (const [c, v] of [[0, L[i]], [1, R[i]]]) { peak = Math.max(peak, Math.abs(v)); sq += v * v; if (Math.abs(v) >= 1) clipped++; pcm[i * 2 + c] = Math.max(-1, Math.min(1, v)) * 32767; } }
       let bin = ''; const u = new Uint8Array(pcm.buffer); for (let i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768));

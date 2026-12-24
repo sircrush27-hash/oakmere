@@ -2,11 +2,11 @@
    Five painted scenes, about 48 seconds, drawn frame by frame on a 640x480 picture (the PlayStation's shape).
    The music "intro" in audio.js is written to the same timing. */
 const SCENES = [
-  { len: 12, text: 'Before there was a town, there was an oak beside still water.' },
-  { len: 9, text: 'Six travellers came up the river road, and chose to stay.' },
-  { len: 9, text: 'Roofs rose. Fields turned. The seasons kept their count.' },
-  { len: 9, text: 'Not everyone who saw their lanterns wished them well.' },
-  { len: 9, text: 'So raise your walls, steward. Build something that lasts.' }
+  { len: 75 / 7, text: 'Before there was a town, there was an oak beside still water.' },
+  { len: 60 / 7, text: 'Six travellers came up the river road, and chose to stay.' },
+  { len: 60 / 7, text: 'Roofs rose. Fields turned. The seasons kept their count.' },
+  { len: 60 / 7, text: 'Not everyone who saw their lanterns wished them well.' },
+  { len: 75 / 7, text: 'So raise your walls, steward. Build something that lasts.' }
 ];
 const INTRO_LEN = SCENES.reduce((a, s) => a + s.len, 0);
 let intro = null;
@@ -18,7 +18,12 @@ const Paint = (() => {
   const col = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(mix(v, y[i], clamp(k))))})`; };
   const poly = (g, pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
   const disc = (g, x, y, r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-  const glow = (g, x, y, r, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.globalCompositeOperation = 'lighter'; disc(g, x, y, r, gr); g.globalCompositeOperation = 'source-over'; };
+  // drawing is kept cheap so phones can hold a high frame rate: glows are stamped from one picture per colour, not rebuilt every frame
+  const glows = {};
+  function glow(g, x, y, r, rgb, a) {
+    let s = glows[rgb]; if (!s) { s = glows[rgb] = document.createElement('canvas'); s.width = s.height = 128; const c = s.getContext('2d'), gr = c.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); }
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(s, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
   function sky(g, stops) { const gr = g.createLinearGradient(0, 0, 0, HZ); stops.forEach((c, i) => gr.addColorStop(i / (stops.length - 1), c)); g.fillStyle = gr; g.fillRect(-80, -60, W + 160, H + 120); }
   function stars(g, t, a) { for (let i = 0; i < 120; i++) { g.globalAlpha = a * (.35 + .65 * Math.abs(Math.sin(t * (.6 + rnd(i)) + i))); disc(g, rnd(i + 1) * W, rnd(i + 2) * 190, .5 + rnd(i + 3) * 1.1, '#fff3d6'); } g.globalAlpha = 1; }
   function clouds(g, t, rgb, a) { for (let i = 0; i < 7; i++) { const x = ((rnd(i) * 800 + t * (3 + rnd(i + 5) * 6)) % 860) - 110, y = 50 + rnd(i + 9) * 150; g.fillStyle = `rgba(${rgb},${a})`; for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x + k * 26, y + rnd(i * 7 + k) * 8, 52 - k * 6, 7 + rnd(i + k) * 5, 0, 0, TAU); g.fill(); } } }
@@ -28,10 +33,10 @@ const Paint = (() => {
   function oak(g, x, y, s, t, leaves) {
     const bark = '#2b1b22'; poly(g, [[x - 30 * s, y], [x - 12 * s, y - 34 * s], [x - 10 * s, y - 96 * s], [x + 9 * s, y - 100 * s], [x + 13 * s, y - 36 * s], [x + 36 * s, y]], bark);
     g.strokeStyle = bark; g.lineCap = 'round'; for (const [dx, dy, w] of [[-70, -135, 13], [-30, -175, 11], [28, -170, 11], [74, -128, 12], [4, -190, 9]]) { g.lineWidth = w * s; g.beginPath(); g.moveTo(x, y - 80 * s); g.quadraticCurveTo(x + dx * .3 * s, y + dy * .85 * s, x + dx * s, y + dy * s); g.stroke(); }
-    for (let layer = 0; layer < 3; layer++) for (let i = 0; i < 90; i++) {
+    for (let layer = 0; layer < 3; layer++) { g.fillStyle = leaves[layer]; g.beginPath(); for (let i = 0; i < 90; i++) {
       const a = rnd(i + layer * 100) * TAU, r = Math.sqrt(rnd(i + layer * 100 + 50)), px = x + Math.cos(a) * r * 118 * s + Math.sin(t * .9 + i) * 1.6 * s + (layer - 1) * 4, py = y - 152 * s + Math.sin(a) * r * 68 * s - layer * 5 * s;
-      disc(g, px, py, (9 + rnd(i + 7) * 9) * s * (1 - layer * .22), leaves[layer]);
-    }
+      const pr = (9 + rnd(i + 7) * 9) * s * (1 - layer * .22); g.moveTo(px + pr, py); g.arc(px, py, pr, 0, TAU);
+    } g.fill(); }   // one fill for each layer of leaves
   }
   function house(g, x, y, w, roof, lit, smoke, t, grow = 1) {
     if (grow <= 0) return; const h = w * .6 * ease(grow), rise = w * .5 * ease(grow * 1.4 - .4);
@@ -145,11 +150,12 @@ const Paint = (() => {
   ];
   const tints = [['#3f3560', '#0e1026'], ['#79a9c4', '#2c4f70'], ['#6c8fae', '#22384f'], ['#2a1838', '#04040e'], ['#c97a62', '#2a2048']];
 
-  let top, grain;
+  let top, grain, shade;
   function frame(g, T) {   // draw the moment T seconds in
     let i = 0, t = T; while (i < SCENES.length - 1 && t >= SCENES[i].len) { t -= SCENES[i].len; i++; }
     const len = SCENES[i].len, p = clamp(t / len);
-    if (!top) { top = document.createElement('canvas'); top.width = W; top.height = HZ; grain = document.createElement('canvas'); grain.width = grain.height = 128; const q2 = grain.getContext('2d'), d = q2.createImageData(128, 128); for (let n = 0; n < d.data.length; n += 4) { const v = Math.random() < .5 ? 0 : 255; d.data[n] = d.data[n + 1] = d.data[n + 2] = v; d.data[n + 3] = 14; } q2.putImageData(d, 0, 0); }
+    if (!top) { top = document.createElement('canvas'); top.width = W; top.height = HZ; grain = document.createElement('canvas'); grain.width = grain.height = 128; const q2 = grain.getContext('2d'), d = q2.createImageData(128, 128); for (let n = 0; n < d.data.length; n += 4) { const v = Math.random() < .5 ? 0 : 255; d.data[n] = d.data[n + 1] = d.data[n + 2] = v; d.data[n + 3] = 14; } q2.putImageData(d, 0, 0); grain.pattern = g.createPattern(grain, 'repeat');
+      shade = document.createElement('canvas'); shade.width = W; shade.height = H; const q3 = shade.getContext('2d'), v = q3.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); q3.fillStyle = v; q3.fillRect(0, 0, W, H); }
     const o = top.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, HZ); scenes[i](o, t, p);
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     const z = 1.02 + .08 * (i === 3 || i === 0 ? p : 1 - p), panx = (i % 2 ? 1 : -1) * (p - .5) * 16;   // a slow camera move
@@ -157,8 +163,8 @@ const Paint = (() => {
     g.drawImage(top, 0, 0); water(g, top, T, tints[i], .55);
     if (i === 0) drift(g, t, 24, 'fly');
     g.setTransform(1, 0, 0, 1, 0, 0);
-    const v = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-    g.save(); g.translate((Math.random() * 128) | 0, (Math.random() * 128) | 0); g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(-128, -128, W + 256, H + 256); g.restore();
+    g.drawImage(shade, 0, 0);
+    g.save(); g.translate((Math.random() * 128) | 0, (Math.random() * 128) | 0); g.fillStyle = grain.pattern; g.fillRect(-128, -128, W + 256, H + 256); g.restore();
     if (i === SCENES.length - 1 && t > len - 3.6) { const a = ease((t - (len - 3.6)) / 1.2); g.globalAlpha = a; g.textAlign = 'center'; g.font = "600 108px 'Grenze Gotisch', Georgia, serif"; g.lineWidth = 8; g.strokeStyle = '#2a1420'; g.strokeText('Oakmere', W / 2, 108); g.fillStyle = '#ffd56a'; g.fillText('Oakmere', W / 2, 108); g.globalAlpha = 1; }
     const fade = Math.max(1 - t / 1, i === SCENES.length - 1 ? (t - (len - .5)) / .5 : (t - (len - .7)) / .7);
     if (fade > 0) { g.fillStyle = `rgba(0,0,0,${clamp(fade)})`; g.fillRect(0, 0, W, H); }
@@ -170,7 +176,8 @@ const Paint = (() => {
 function playIntro(done) {
   if (intro) return;
   const el = document.createElement('div'); el.id = 'intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Opening scene');
-  el.innerHTML = `<canvas width="${Paint.W}" height="${Paint.H}"></canvas><p></p><button data-skip="1">Skip</button>`; $('app').appendChild(el);
+  el.innerHTML = `<canvas width="${Paint.W}" height="${Paint.H}"></canvas><p></p><small class="fps"></small><button data-skip="1">Skip</button>`; $('app').appendChild(el);
+  const meter = el.querySelector('.fps'); let frames = 0, since = 0;   // frames actually drawn each second, to find out what a real phone manages
   const g = el.querySelector('canvas').getContext('2d'), p = el.querySelector('p'), me = intro = { el, at: 0, scene: -1, hold: null };
   const wasSpeed = speed; speed = 0; unlockedAudio = true; playMusic('intro');
   me.end = () => { if (intro !== me) return; intro = null; el.remove(); speed = wasSpeed; if (done) done(); };
@@ -180,6 +187,7 @@ function playIntro(done) {
     if (!me.at) me.at = now + 250;
     const T = me.hold ?? Math.max(0, (now - me.at) / 1000);
     if (T >= INTRO_LEN) { me.end(); return; }
+    if (!since) since = now; else if (++frames && now - since >= 1000) { meter.textContent = Math.round(frames * 1000 / (now - since)) + ' fps'; frames = 0; since = now; }
     const i = Paint.frame(g, T); if (i !== me.scene) { me.scene = i; p.style.opacity = 0; setTimeout(() => { p.textContent = SCENES[i].text; p.style.opacity = 1; }, i ? 600 : 50); }
     requestAnimationFrame(loop);
   };
