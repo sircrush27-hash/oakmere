@@ -12,6 +12,7 @@ with 1,000 people.
 - `src/art.js`: the pixel art
 - `src/menu.js`, `title_art.js`: title screen, save slots, tutorial
 - `src/lights.js`, `health.js`: night windows, apothecary art
+- `src/audio.js`, `intro.js`: music and sound effects made in code, opening cutscene
 - `src/head.html`: page layout and style
 
 ## Rebuild after editing

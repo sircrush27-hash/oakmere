@@ -3,3 +3,12 @@ tests/sim.js
 tests/ui.js
 tests/menu.js
 tests/art.js
+tests/*.wav
+tests/*.mp3
+tests/*.html
+tests/lights.js
+tests/health.js
+tests/title_art.js
+tests/audio.js
+tests/intro.js
+tests/head.html

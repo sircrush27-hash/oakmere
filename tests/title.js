@@ -8,7 +8,7 @@ const title=()=>p.textContent('#title'), up=()=>p.evaluate(()=>!document.getElem
 const shot=n=>p.screenshot({path:__dirname+'/'+n+'.png'});
 ok('title shows first',await up());ok('continue greyed with no saves',await p.isDisabled('[data-title=cont]'));await shot('t_title');
 const d0=await p.evaluate(()=>S.day);await p.waitForTimeout(1800);ok('nothing runs or saves behind the title',await p.evaluate(()=>S.day)===d0&&await p.evaluate(()=>!localStorage.getItem('oakmere-slot-1')));
-await p.tap('[data-title=new]');ok('three slots',await p.locator('[data-title^="make:"]').count()===3);await p.tap('[data-title="make:2"]');await p.waitForTimeout(500);
+await p.tap('[data-title=new]');ok('three slots',await p.locator('[data-title^="make:"]').count()===3);await p.tap('[data-title="make:2"]');await p.waitForTimeout(300);ok('opening plays on a new game',await p.isVisible('#intro'));await p.tap('#intro [data-skip]');await p.waitForTimeout(300);
 ok('tutorial starts paused',!await up()&&await p.evaluate(()=>S.tut===0&&speed===0));
 const step=()=>p.evaluate(()=>S.tut), next=async()=>{await p.tap('#goal [data-tut=next]');await p.waitForTimeout(150);};
 const fits=()=>p.evaluate(()=>{const g=document.getElementById('goal').getBoundingClientRect(),f=document.getElementById('foot').getBoundingClientRect();const m=document.getElementById('menu');const foot=m.hidden&&document.getElementById('info').hidden?innerHeight:f.top;return g.bottom<=foot});
@@ -38,7 +38,7 @@ await p.tap('#bNew');await p.evaluate(()=>document.querySelector('[data-quit]').
 await p.tap('[data-title=cont]');ok('only the used slot can load',await p.isDisabled('[data-title="load:1"]')&&!await p.isDisabled('[data-title="load:2"]'));await shot('t_slots');
 const saved=await p.evaluate(()=>readSlot(2).day);await p.tap('[data-title="load:2"]');await p.waitForTimeout(300);ok('continue restores',await p.evaluate(d=>S.day>=d&&slot===2&&count(S,'farm')===1,saved));
 await p.evaluate(()=>quitToTitle());await p.tap('[data-title=new]');await p.tap('[data-title="make:2"]');ok('used slot asks before erasing',/Tap again to erase slot 2/.test(await title())&&await p.evaluate(()=>count(readSlot(2),'farm')===1));
-await p.tap('[data-title="make:2"]');await p.waitForTimeout(200);ok('second tap starts over',await p.evaluate(()=>count(S,'farm')===0&&S.tut===0));
+await p.tap('[data-title="make:2"]');await p.tap('#intro [data-skip]');await p.waitForTimeout(200);ok('second tap starts over',await p.evaluate(()=>count(S,'farm')===0&&S.tut===0));
 await p.tap('#goal [data-tut=skip]');ok('skip works',await p.evaluate(()=>S.tut===undefined&&speed===1));
 // half-finished tutorial and the old single save
 await p.evaluate(()=>{quitToTitle();newVillage(3);S.tut=5;dirty=true;flush();});await p.reload();await p.waitForTimeout(400);await p.tap('[data-title=cont]');await p.tap('[data-title="load:3"]');ok('tutorial resumes where left',await step()===5);

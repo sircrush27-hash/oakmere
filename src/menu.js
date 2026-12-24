@@ -9,13 +9,13 @@ function moveOldSave() {   // the single save from earlier versions becomes slot
 const summary = s => `Year ${Math.floor(s.day / CONFIG.yearDays) + 1}, ${season(s).toLowerCase()} · ${s.people.length} people · ${Math.floor(s.res.gold)} gold${s.abandoned ? ' · abandoned' : s.tut !== undefined ? ' · in tutorial' : ''}`;
 
 function showTitle(view = 'main', confirm = 0) {
-  titleOpen = true; speed = 0; const el = $('title'); el.hidden = false;
+  titleOpen = true; speed = 0; playMusic('title'); const el = $('title'); el.hidden = false;
   const any = SLOTS.some(n => readSlot(n));
   const btn = (act, name, text = '', cls = '', off = false) => `<button class="choice ${cls}" data-title="${act}" ${off ? 'disabled' : ''}><b>${name}</b>${text ? `<span>${text}</span>` : ''}</button>`;
   if (!el.firstElementChild) el.innerHTML = '<div class="tstage">' + titleArt() + '<div class="tname"><h2>Oakmere</h2><p>Raise a village into a town of renown</p></div><div class="tmenu"></div></div>';
   el.dataset.view = view;
   let h = '<div class="card title">';
-  if (view === 'main') h += btn('new', 'New game', 'With a guided first village') + btn('cont', 'Continue', any ? 'Pick a saved village' : 'No saved villages yet', '', !any);
+  if (view === 'main') h += btn('new', 'New game', 'With a guided first village') + btn('cont', 'Continue', any ? 'Pick a saved village' : 'No saved villages yet', '', !any) + '<button class="back" data-title="intro">Watch the opening</button>';
   else {
     const making = view === 'new';
     h += `<p>${making ? 'Choose a slot for your new village.' : 'Choose a village.'}</p>`;
@@ -28,7 +28,7 @@ function showTitle(view = 'main', confirm = 0) {
   }
   el.querySelector('.tmenu').innerHTML = h + '</div>';
 }
-function closeTitle() { titleOpen = false; $('title').hidden = true; }
+function closeTitle() { titleOpen = false; $('title').hidden = true; playMusic('build'); }
 function openGame(n, game) {
   slot = n; closeTitle(); speed = 1; reset(game);
   menuOpen = false; $('menu').hidden = true; buildMenu();
@@ -44,9 +44,9 @@ function newVillage(n, tutorial = true) {
 function quitToTitle() { flush(); slot = 0; drawer = null; tool = null; sel = null; armed = null; menuOpen = false; $('menu').hidden = true; hud(); showTitle(); }
 $('title').addEventListener('click', e => {
   const b = e.target.closest('[data-title]'); if (!b) return; const [act, n] = b.dataset.title.split(':');
-  if (act === 'new') showTitle('new'); else if (act === 'cont') showTitle('cont'); else if (act === 'back') showTitle();
+  if (act === 'new') showTitle('new'); else if (act === 'cont') showTitle('cont'); else if (act === 'back') showTitle(); else if (act === 'intro') playIntro(() => playMusic('title'));
   else if (act === 'load') openGame(+n, readSlot(+n));
-  else if (act === 'make') { if (readSlot(+n) && !b.classList.contains('danger')) showTitle('new', +n); else newVillage(+n); }
+  else if (act === 'make') { if (readSlot(+n) && !b.classList.contains('danger')) showTitle('new', +n); else { newVillage(+n); playIntro(() => playMusic('build')); } }
 });
 
 /* ---------- the guided first game ---------- */

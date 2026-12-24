@@ -343,7 +343,7 @@ const sg = (v, d = 1) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
 function realmHtml() {
   const r = rep, f = Math.floor, se = r.se; let h = '<h2>The realm</h2>';
   h += '<h3>Season</h3>' + row(se.name, 'day ' + (S.day % CONFIG.seasonDays + 1) + ' of ' + CONFIG.seasonDays + ', year ' + (f(S.day / CONFIG.yearDays) + 1)) + `<p>${se.note}</p>` + (S.weather ? `<p class="warn">${WEATHER[S.weather.k].name}: ${S.weather.left} days left.</p>` : '');
-  h += '<h3>Sound</h3><div class="seg"><button data-snd="1" aria-pressed="' + soundOn() + '">Sound effects ' + (soundOn() ? 'on' : 'off') + '</button></div>';
+  h += '<h3>Sound</h3><div class="seg"><button data-snd="1" aria-pressed="' + soundOn() + '">Sound effects ' + (soundOn() ? 'on' : 'off') + '</button><button data-mus="1" aria-pressed="' + musicOn() + '">Music ' + (musicOn() ? 'on' : 'off') + '</button></div>';
   h += '<div class="seg"><button data-dn="1" aria-pressed="' + dnOn() + '">Day and night light ' + (dnOn() ? 'on' : 'off') + '</button></div>';
   h += '<h3>Taxes</h3><div class="seg">' + Object.keys(CONFIG.taxLevels).map(k => `<button data-tax="${k}" aria-pressed="${S.tax === k}">${k}</button>`).join('') + '</div><p>Low: happier people, 60% of the gold. High: 150% of the gold, unhappier, and 20% fewer jobs as businesses cut back.</p>';
   h += '<h3>Policies</h3><div class="seg"><button data-pol="relief" aria-pressed="' + S.policy.relief + '">Poor relief</button><button data-pol="works" aria-pressed="' + S.policy.works + '">Public works</button></div>'
@@ -426,6 +426,7 @@ $('drawer').addEventListener('click', e => {
   else if (d.stone) { const n = buyStone(S, +d.stone); say(n ? 'Bought ' + n + ' stone.' : 'No room in storage, or not enough gold.'); panelHtml = ''; }
   else if (d.quit) { quitToTitle(); return; }
   else if (d.snd) { store.set('oakmere-snd', soundOn() ? '0' : '1'); panelHtml = ''; if (soundOn()) sfx('good'); }
+  else if (d.mus) { store.set('oakmere-mus', musicOn() ? '0' : '1'); panelHtml = ''; musicSync(); }
   else if (d.dn) { store.set('oakmere-dn', dnOn() ? '0' : '1'); panelHtml = ''; }
   else if (d.tax) { S.tax = d.tax; assign(S); }
   else if (d.pol) { S.policy[d.pol] = !S.policy[d.pol]; assign(S); }
@@ -481,33 +482,6 @@ let last = performance.now();
 /* ---------- discovery splash ---------- */
 let techSeen = new Set(), splashQ = [], splashOpen = false, prevSpeed = 1, actx = null;
 const soundOn = () => store.get('oakmere-snd') !== '0';
-function fanfare() {
-  if (!soundOn()) return;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const t = actx.currentTime;
-    [[523.25, 0], [659.25, .13], [783.99, .26], [1046.5, .42], [783.99, .62], [1046.5, .72]].forEach(([f, dl]) => { const o = actx.createOscillator(), gn = actx.createGain(); o.type = 'square'; o.frequency.value = f; gn.gain.setValueAtTime(0, t + dl); gn.gain.linearRampToValueAtTime(.045, t + dl + .02); gn.gain.exponentialRampToValueAtTime(.0001, t + dl + .45); o.connect(gn); gn.connect(actx.destination); o.start(t + dl); o.stop(t + dl + .5); });
-  } catch (e) {}
-}
-function tone(f, at, dur, type, vol, to) {
-  const t = actx.currentTime + at, o = actx.createOscillator(), gn = actx.createGain(); o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
-  gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol || .04, t + .01); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .05);
-}
-function noise(at, dur, vol, lo) {
-  const n = Math.floor(actx.sampleRate * dur), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), gn = actx.createGain(); s.buffer = b; fl.type = 'lowpass'; fl.frequency.value = lo || 900; gn.gain.value = vol || .12; s.connect(fl); fl.connect(gn); gn.connect(actx.destination); s.start(actx.currentTime + at);
-}
-let lastSfx = 0;
-function sfx(kind) {
-  if (!soundOn()) return; const now = performance.now(); if (kind === 'alert' && now - lastSfx < 1500) return; if (kind === 'alert') lastSfx = now;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
-    if (kind === 'place') { noise(0, .12, .16, 500); tone(140, 0, .12, 'triangle', .09, 70); tone(520, .06, .08, 'square', .025); }
-    else if (kind === 'upgrade') [[523, 0], [659, .07], [784, .14], [1047, .21]].forEach(([f, d]) => tone(f, d, .18, 'square', .035));
-    else if (kind === 'demolish') { noise(0, .35, .2, 700); tone(110, 0, .3, 'sawtooth', .05, 40); }
-    else if (kind === 'error') { tone(180, 0, .09, 'square', .04); tone(140, .1, .12, 'square', .04); }
-    else if (kind === 'alert') { tone(392, 0, .22, 'sawtooth', .04); tone(311, .24, .34, 'sawtooth', .04); }
-    else if (kind === 'good') { tone(784, 0, .12, 'triangle', .05); tone(1175, .09, .2, 'triangle', .05); }
-    else if (kind === 'tap') tone(660, 0, .04, 'square', .02);
-  } catch (e) {}
-}
 function unlocksOf(id) {
   const catName = k => (CATS.find(c => c[0] === k) || [0, k])[1], rows = [];
   for (const [bid, B] of Object.entries(BUILDINGS)) if (B.tech === id) rows.push(`<div><span>${B.name}</span><span>${catName(B.cat)} tab · ${costText(B.cost)}</span></div>`);
