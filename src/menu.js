@@ -12,7 +12,8 @@ function showTitle(view = 'main', confirm = 0) {
   titleOpen = true; speed = 0; playMusic('title'); const el = $('title'); el.hidden = false;
   const any = SLOTS.some(n => readSlot(n));
   const btn = (act, name, text = '', cls = '', off = false) => `<button class="choice ${cls}" data-title="${act}" ${off ? 'disabled' : ''}><b>${name}</b>${text ? `<span>${text}</span>` : ''}</button>`;
-  if (!el.firstElementChild) el.innerHTML = '<div class="tstage">' + titleArt() + '<div class="tname"><h2>Oakmere</h2><p>Raise a village into a town of renown</p></div><div class="tmenu"></div></div>';
+  if (!el.firstElementChild) el.innerHTML = '<div class="tstage">' + titleArt() + '<div class="tname"><h2>Oakmere</h2><p>Raise a village into a town of renown</p></div><div class="tmenu"></div></div><button class="tmus" data-musbtn="1"></button>';
+  musLabel();
   el.dataset.view = view;
   let h = '<div class="card title">';
   if (view === 'main') h += btn('new', 'New game', 'With a guided first village') + btn('cont', 'Continue', any ? 'Pick a saved village' : 'No saved villages yet', '', !any) + '<button class="back" data-title="intro">Watch the opening</button>';
@@ -42,7 +43,9 @@ function newVillage(n, tutorial = true) {
   msgs = []; openGame(n, game); dirty = true; flush();
 }
 function quitToTitle() { flush(); slot = 0; drawer = null; tool = null; sel = null; armed = null; menuOpen = false; $('menu').hidden = true; hud(); showTitle(); }
+function musLabel() { const b = document.querySelector('.tmus'); if (b) { b.textContent = '♪ Music ' + (musicOn() ? 'on' : 'off'); b.setAttribute('aria-pressed', musicOn()); } }
 $('title').addEventListener('click', e => {
+  if (e.target.closest('[data-musbtn]')) { store.set('oakmere-mus', musicOn() ? '0' : '1'); musicSync(); musLabel(); return; }
   const b = e.target.closest('[data-title]'); if (!b) return; const [act, n] = b.dataset.title.split(':');
   if (act === 'new') showTitle('new'); else if (act === 'cont') showTitle('cont'); else if (act === 'back') showTitle(); else if (act === 'intro') playIntro(() => playMusic('title'));
   else if (act === 'load') openGame(+n, readSlot(+n));

@@ -49,7 +49,7 @@ class Px {
 }
 const SPR = new Map();
 function spr(key, w, h, fn, outline) { let s = SPR.get(key); if (s) return s; if (CUSTOM_ART[key]) { SPR.set(key, CUSTOM_ART[key]); return CUSTOM_ART[key]; } const pc = new Px(w, h); fn(pc); if (outline !== null && outline !== undefined) pc.outline(outline === true ? null : outline); s = pc.canvas(); SPR.set(key, s); return s; }
-function blit(g, s, x, y, ax, ay, flip) { const w = (s.naturalWidth || s.width) * PX, h = (s.naturalHeight || s.height) * PX; if (flip) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(s, -(w - ax * PX), -ay * PX, w, h); g.restore(); } else g.drawImage(s, x - ax * PX, y - ay * PX, w, h); }
+function blit(g, s, x, y, ax, ay, flip, k = 1) { ax *= k; ay *= k; const w = (s.naturalWidth || s.width) * PX * k, h = (s.naturalHeight || s.height) * PX * k; if (flip) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(s, -(w - ax * PX), -ay * PX, w, h); g.restore(); } else g.drawImage(s, x - ax * PX, y - ay * PX, w, h); }
 
 /* ---- iso box geometry: half-width h; faces are drawn from base line P upward ---- */
 const geom = (cx, cy, h) => ({ L: [cx - h, cy], B: [cx, cy + h / 2], R: [cx + h, cy], T: [cx, cy - h / 2], h, cx, cy });
@@ -563,5 +563,9 @@ function roleOf(p, tiles) {
   if (p.age >= CONFIG.retireAge) return 'old'; if (p.job === -2) return 'works'; if (p.job < 0) return 'idle';
   const b = tiles[p.job].b; return { barracks: 'knight', farm: 'farmer', lumber: 'lumber', quarry: 'quarry', scribe: 'scribe', market: 'merchant', tavern: 'merchant', smithy: 'smith', stable: 'stable', armory: 'arms', mill: 'farmer' }[b] || 'worker';
 }
+
+
+
+
 
 

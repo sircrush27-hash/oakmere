@@ -39,10 +39,10 @@ function lightsBegin(w, h, matrix) {
   lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, w, h); lc.setTransform(matrix);
 }
 // call for everything tall, in drawing order: it hides lights behind it and shows its own
-function lightsPass(sprite, x, y, ax, ay, flip) {
+function lightsPass(sprite, x, y, ax, ay, flip, k = 1) {
   if (!lightAmt) return;
-  lc.globalCompositeOperation = 'destination-out'; blit(lc, sprite, x, y, ax, ay, flip);
-  lc.globalCompositeOperation = 'source-over'; const glow = LIT.get(sprite); if (glow) blit(lc, glow, x, y, ax, ay);
+  lc.globalCompositeOperation = 'destination-out'; blit(lc, sprite, x, y, ax, ay, flip, k);
+  lc.globalCompositeOperation = 'source-over'; const glow = LIT.get(sprite); if (glow) blit(lc, glow, x, y, ax, ay, false, k);
 }
 function lightsEnd() {
   if (!lightAmt) return;

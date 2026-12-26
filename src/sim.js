@@ -2,7 +2,7 @@
 const CONFIG = {
   sizes: { Small: 24, Medium: 32, Large: 40 },
   gen: { water: 12, mountain: 8, forest: 18, size: 'Large' },       // share of the map, in percent
-  start: { gold: 300, wood: 140, stone: 0, food: 140, know: 0, water: 60, oil: 20, arms: 0, pop: 6 },
+  start: { gold: 300, wood: 140, stone: 0, food: 140, know: 0, water: 60, oil: 20, arms: 0, pop: 7 },
   secondsPerDay: 1.5, yearDays: 240, seasonDays: 60,
   foodPerPerson: .12, waterPerPerson: .05, firewoodPerPerson: .012, lampOilPerPerson: .01, lampFreeFolk: 25,
   horsesPerPerson: .4, horseFood: .12, horseWater: .07, horseBuy: 40, stableBreed: .012,
@@ -52,6 +52,37 @@ const WORKS = {
   aqueduct:  { name: 'Grand aqueduct',   per: 'Each stage: farms +8%, wells +25%.' },
   road:      { name: "King's road",      per: 'Each stage: market sales +20%, settlers 8% faster.' }
 };
+const maxLv = id => BUILDINGS[id].max || 3;
+// TWEAK: how many squares a building takes (1 if not listed). 4 = tall upgrades or many systems.
+const FOOT = { hall: 4, keep: 4, barracks: 4, market: 4, farm: 2, manor: 2, stable: 2, armory: 2, chapel: 2, tavern: 2, smithy: 2, mill: 2, scribe: 2 };
+const footOf = id => FOOT[id] || 1;
+const siteShapes = id => footOf(id) === 4 ? [[2, 2]] : footOf(id) === 2 ? [[2, 1], [1, 2]] : [[1, 1]];
+const openTile = t => !!t && !t.b && t.of === undefined && t.t === 'grass';
+// the tile a building is recorded on, whichever of its squares you point at
+const anchorOf = (s, x, y) => { const t = tileAt(s, x, y); return t && t.of !== undefined ? { x: t.of % s.size, y: t.of / s.size | 0 } : { x, y }; };
+// a free site of the right shape that contains (x, y), or null
+function sitesFor(s, id, x, y) {   // every way the building fits over (x, y)
+  const out = [];
+  for (const [w, h] of siteShapes(id)) for (let oy = 0; oy < h; oy++) for (let ox = 0; ox < w; ox++) {
+    const ax = x - ox, ay = y - oy; let ok = true;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!openTile(tileAt(s, ax + i, ay + j))) ok = false;
+    if (ok) out.push({ x: ax, y: ay, w, h });
+  }
+  return out;
+}
+function siteFor(s, id, x, y) { const a = sitesFor(s, id, x, y); return a.length ? a[(s.turn || 0) % a.length] : null; }
+// every tile touching a site
+function ringOf(s, x, y, w, h) { const a = []; for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) { if (i >= 0 && j >= 0 && i < w && j < h) continue; const t = tileAt(s, x + i, y + j); if (t) a.push(t); } return a; }
+function occupy(s, id, site) {
+  const anchor = site.y * s.size + site.x;
+  for (let j = 0; j < site.h; j++) for (let i = 0; i < site.w; i++) if (i || j) s.tiles[anchor + j * s.size + i].of = anchor;
+  const t = s.tiles[anchor]; t.b = id; t.l = 1; if (site.w > 1 || site.h > 1) { t.w = site.w; t.h = site.h; }
+}
+function clearSite(s, t) {
+  const anchor = s.tiles.indexOf(t);
+  for (let j = 0; j < (t.h || 1); j++) for (let i = 0; i < (t.w || 1); i++) if (i || j) delete s.tiles[anchor + j * s.size + i].of;
+  t.b = null; t.l = 1; delete t.w; delete t.h;
+}
 const workLv = (s, id) => (s.works && s.works[id]) || 0;
 // better defense means smaller losses: cost multiplier from the defense-to-threat ratio q
 const mitig = q => Math.max(.1, Math.min(1.25, 1.3 - .7 * q));
@@ -85,6 +116,7 @@ const BUILDINGS = {
   manor:    { name: 'Townhouse', cost: { gold: 90, wood: 50, stone: 40 }, housing: 12, up: 1, tech: 'architecture', cat: 'home', note: 'Homes 12 (18, 26).' },
   well:     { name: 'Well', cost: { gold: 25, wood: 10 }, upkeep: .1, out: { water: 3 }, up: 1, cat: 'home', note: 'Draws 3 water a day. Homes beside the river drink free.' },
   farm:     { name: 'Farm', cost: { gold: 30, wood: 15 }, jobs: 2, upkeep: .2, out: { food: 2.4 }, up: 1, cat: 'land', note: 'Grows food, mostly in summer and autumn. +30% beside water. Half the jobs vanish in winter.' },
+  fishery:  { name: 'Fishing hut', cost: { gold: 35, wood: 30 }, jobs: 2, upkeep: .2, out: { food: 1.5 }, up: 1, cat: 'land', note: 'Catches fish all year, even in winter. Must touch water.' },
   lumber:   { name: 'Lumber camp', cost: { gold: 35, wood: 10 }, jobs: 2, upkeep: .2, out: { wood: 1.2 }, up: 1, cat: 'land', note: 'Cuts wood for building and winter fuel. Needs forest beside it; +25% per forest tile.' },
   quarry:   { name: 'Quarry', cost: { gold: 60, wood: 40 }, jobs: 3, upkeep: .4, out: { stone: 1.2 }, tech: 'masonry', up: 1, cat: 'land', note: 'Cuts stone. Must touch rock.' },
   store:    { name: 'Storehouse', cost: { gold: 40, wood: 40 }, upkeep: .2, up: 1, cat: 'land', note: '+500 room for food, wood, stone, water and oil (900 and 1500 upgraded). Plan for winter.' },
@@ -98,7 +130,11 @@ const BUILDINGS = {
   chapel:   { name: 'Chapel', cost: { gold: 100, wood: 40, stone: 30 }, jobs: 1, upkeep: .8, tech: 'masonry', up: 1, cat: 'trade', note: '+10 mood, and less crime.' },
   stable:   { name: 'Stable', cost: { gold: 70, wood: 60 }, jobs: 1, upkeep: .5, tech: 'husbandry', up: 1, cat: 'horse', note: 'Keeps 16 horses (29, 48 upgraded) and breeds more. Comes with 3 horses, which leave if you demolish it.' },
   wainwright:{ name: 'Wainwright', cost: { gold: 90, wood: 60, stone: 20 }, jobs: 2, upkeep: .5, tech: 'wheelwright', up: 1, cat: 'horse', note: 'Carts: each one stretches your horses further and adds 10% shopper room to markets (max 3).' },
-  barracks: { name: 'Barracks', cost: { gold: 110, wood: 80 }, jobs: 6, upkeep: 1.2, tech: 'knighthood', up: 1, cat: 'guard', note: 'Trains knights (6 slots). Recruits the unemployed first, then pulls workers from jobs. Knights draw wages.' },
+  barracks: { name: 'Barracks', cost: { gold: 110, wood: 80 }, jobs: 8, upkeep: 1.2, tech: 'knighthood', up: 1, cat: 'guard',
+    // TWEAK: barracks tiers. knight places per level, upkeep multiplier, fighting bonus, and what each upgrade costs
+    max: 5, places: [8, 14, 20, 28, 36], upk: [1, 1.4, 2, 2.6, 3.2], fight: [1, 1.15, 1.3, 1.45, 1.6],
+    upg: { costMult: [1.6, 3.2, 4.5, 6], extraStone: [20, 50, 100, 160], tech: ['masonry', 'iron', 'architecture', 'guilds'] },
+    note: 'Upgrade to get more knights: 8, 14, 20, 28, then 36. Knights join by themselves and draw wages.' },
   armory:   { name: 'Armory', cost: { gold: 120, wood: 60, stone: 30 }, jobs: 2, upkeep: .8, out: { arms: .5 }, tech: 'armaments', up: 1, cat: 'guard', note: 'Forges arms from wood and stone. Armed knights fight twice as well.' },
   keep:     { name: 'Castle keep', cost: { gold: 1200, wood: 400, stone: 500 }, jobs: 6, upkeep: 3, tech: 'castle', cat: 'guard', note: 'The crown of your village. Needs storehouses to hold 500 stone.' }
 };
@@ -168,7 +204,7 @@ function newGame(seed, gen) {
   const near = (type, R) => { let c = 0; for (let y = hy - R; y <= hy + R; y++) for (let x = hx - R; x <= hx + R; x++) if (x >= 0 && y >= 0 && x < N && y < N && tiles[y * N + x].t === type) c++; return c; };
   const ensure = (type, min, R) => { let guard = 0; while (near(type, R) < min && guard++ < 40) { const a = r() * 6.28, d = 5 + r() * (R - 5), cx = Math.round(hx + Math.cos(a) * d), cy = Math.round(hy + Math.sin(a) * d); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = tileAt({ size: N, tiles }, cx + dx, cy + dy); if (t && t.t === 'grass' && r() < .8) t.t = type; } } };
   ensure('forest', 8, 9); ensure('rock', 5, 11);
-  tiles[hy * N + hx].b = 'hall';
+  occupy({ size: N, tiles }, 'hall', { x: hx, y: hy, w: 2, h: 2 });
   const s = { v: 2, seed, size: N, gen, tiles, hall: { x: hx, y: hy }, day: 0, res: { ...CONFIG.start }, people: [], nextId: 1, horses: 0, foal: 0, growth: 0, tax: 'Normal', policy: { relief: false, works: false }, done: {}, rs: null, mood: 60, crime: 8, weather: null, pending: null, last: {}, disrupt: null, raids: 0, log: [], seq: 0, won: false, delta: {} };
   delete s.res.pop;
   for (let i = 0; i < CONFIG.start.pop; i++) { const p = newPerson(s, 20 + i * 3); p.home = hy * N + hx; s.people.push(p); }
@@ -179,7 +215,7 @@ function newGame(seed, gen) {
 /* ============ Slots, assignments ============ */
 function slotsOf(s, t) {
   const B = BUILDINGS[t.b]; if (!B || !B.jobs) return 0;
-  const se = SEASONS[seasonIdx(s)]; let n = B.jobs * LV.jobs[t.l - 1];
+  const se = SEASONS[seasonIdx(s)]; let n = B.places ? B.places[t.l - 1] : B.jobs * LV.jobs[t.l - 1];
   if (t.b === 'farm') n *= se.farmJobs;
   if (t.b === 'lumber' || t.b === 'quarry') n *= se.outdoor;
   if (t.b !== 'barracks' && t.b !== 'keep') n *= CONFIG.taxLevels[s.tax].jobs;
@@ -243,18 +279,18 @@ function report(s) {
   T.forEach((t, i) => {
     if (!t.b) return; const B = BUILDINGS[t.b], L = t.l - 1;
     n[t.b] = (n[t.b] || 0) + 1; ls[t.b] = (ls[t.b] || 0) + t.l; lm[t.b] = Math.max(lm[t.b] || 0, t.l);
-    const h = housingOf(t); housing += h; jobs += slotsOf(s, t); upkeep += (B.upkeep || 0) * LV.upkeep[L];
+    const h = housingOf(t); housing += h; jobs += slotsOf(s, t); upkeep += (B.upkeep || 0) * (B.upk || LV.upkeep)[L];
     if (t.b === 'store') cap += CONFIG.storeRoom * LV.cap[L]; if (t.b === 'stable') horseCap += 16 * LV.cap[L];
     if (t.b === 'apothecary') { const sl = slotsOf(s, t); care += SICK.cover * LV.cap[L] * Math.min(1, (staff[i] || 0) / sl); }
     if (t.b === 'market') mktCap += 40 * LV.cap[L]; if (t.b === 'tavern') mktCap += 25 * LV.cap[L];
-    if (h && around(s, i % N, (i / N) | 0).some(a => a.t === 'water')) riverHomes += h;
+    if (h && ringOf(s, i % N, (i / N) | 0, t.w || 1, t.h || 1).some(a => a.t === 'water')) riverHomes += h;
   });
   const horses = s.horses, cov = pop ? horses / pop + .03 * Math.min(5, ls.wainwright || 0) : 0, m = Math.min(1, cov / CONFIG.horsesPerPerson), mob = pop < 20 ? 1 : .85 + .25 * m;
   const out = { food: 0, wood: .8 + laborers * .08, stone: 0, know: .4, water: 2 + riverHomes * .05 * (wx.water || 1), oil: 0, arms: 0 };
   const curve = farmCurve(s) * (wx.farm || 1);
   T.forEach((t, i) => {
     const B = t.b && BUILDINGS[t.b]; if (!B || !B.out) return;
-    const L = t.l - 1, x = i % N, y = (i / N) | 0, sl = slotsOf(s, t), st = sl ? Math.min(1, (staff[i] || 0) / sl) : 1, near = around(s, x, y);
+    const L = t.l - 1, x = i % N, y = (i / N) | 0, sl = slotsOf(s, t), st = sl ? Math.min(1, (staff[i] || 0) / sl) : 1, near = ringOf(s, x, y, t.w || 1, t.h || 1);
     let mlt = LV.out[L] * st * mob * (near.some(a => a.b === 'road') ? 1.1 : 1);
     if (t.b === 'farm') mlt *= curve * (near.some(a => a.t === 'water') ? 1.3 : 1) * (s.done.rotation ? 1.3 : 1) * (n.mill ? 1.25 : 1) * (1 + .08 * workLv(s, 'aqueduct'));
     else if (t.b === 'lumber') mlt *= (.75 + .25 * near.filter(a => a.t === 'forest').length) * se.outdoor * (wx.lumber || 1) * (n.smithy ? 1.3 : 1);
@@ -294,7 +330,7 @@ function report(s) {
   if (res.gold < 1 && upkeep + wages > tax + commerce) why.push(['Unpaid wages', -20]);
   if (pop > 60 && !n.tavern && !n.chapel) why.push(['Nothing to do', -Math.min(15, Math.round((pop - 60) / 3))]);
   const happy = Math.max(0, Math.min(100, why.reduce((a, b) => a + b[1], 0)));
-  const aq = 1 + .2 * (lm.armory || 0), mounted = knights && horses >= knights ? (s.done.warhorses ? 1.4 : 1.15) : 1, bm = [1, 1.25, 1.5][(lm.barracks || 1) - 1];
+  const aq = 1 + .2 * (lm.armory || 0), mounted = knights && horses >= knights ? (s.done.warhorses ? 1.4 : 1.15) : 1, bm = BUILDINGS.barracks.fight[(lm.barracks || 1) - 1];
   const defense = (armed + .5 * (knights - armed)) * aq * mounted * bm * (1 + .15 * workLv(s, 'walls')) + pop * .01 + 2 * workLv(s, 'walls');
   return { sick, sickAtWork, cover, starving, n, ls, lm, pop, housing, jobs, employed, unemp, labor, rate, retired, laborers, homeless, knights, armed, defense, upkeep, wages, tax, commerce, disr, spend, mcap, cap, horseCap, horses, cov, m, mob, out, eat, drink, heat, lamp, why, happy, se, wx, aq, mounted };
 }
@@ -356,7 +392,7 @@ function removePeople(s, want, filter) {
 }
 function burnSomething(s) {
   const ids = []; s.tiles.forEach((t, i) => { if (t.b && t.b !== 'hall' && t.b !== 'keep') ids.push(i); });
-  if (!ids.length) return ''; const t = s.tiles[ids[Math.random() * ids.length | 0]], nm = BUILDINGS[t.b].name; t.b = null; t.l = 1; return nm;
+  if (!ids.length) return ''; const t = s.tiles[ids[Math.random() * ids.length | 0]], nm = BUILDINGS[t.b].name; clearSite(s, t); return nm;
 }
 function defeatLoot(s, f) { const r = s.res, lost = {}; for (const k of ['food', 'gold', 'wood']) { lost[k] = Math.round(r[k] * f); r[k] -= lost[k]; } return lost; }
 function wreckArms(s, f) { const lost = Math.round(s.res.arms * f); s.res.arms -= lost; let k = 0; for (const p of s.people) if (p.armed && Math.random() < f) { p.armed = false; k++; } return { lost, k }; }
@@ -418,17 +454,24 @@ function resolveHide(s) {
   logEv(s, (P.type === 'orcs' ? 'Orcs' : "A rival lord's army") + ' ransacked the stores while everyone hid. No one died. Lost ' + food + ' food, ' + wood + ' wood.' + (burned ? ' Burned: ' + burned + '.' : '') + (R.cut ? ' Trade cut for ' + R.cut + ' days.' : ''), 'loss');
 }
 const beat = s => { s.tributes = Math.max(0, (s.tributes || 0) - 1); };   // winning a fight brings the next tribute price down
+// TWEAK: raid strength. It grows with people and days, but the first fight is small,
+// each later one may be at most `rise` stronger, and `max` is the ceiling (two full barracks with arms can beat it).
+const THREAT = {
+  orcs:     { base: 2, perPop: 1 / 30, perDay: 1 / 200, first: 2.5, rise: 4,  max: 45 },
+  invasion: { base: 6, perPop: 1 / 20, perDay: 1 / 150, first: 9,   rise: 12, max: 80 }
+};
+const raidStr = (s, type, pop) => { const T = THREAT[type], fought = (type === 'orcs' ? s.raids : s.invasions) || 0; return Math.min(T.max, T.base + pop * T.perPop + s.day * T.perDay, T.first + T.rise * fought); };
 function eventOk(s, k, r) { const R = EVENT_RULES[k]; return r.pop >= R.minPop && s.day >= R.minDay && s.day - (s.last[k] ?? -999) >= R.cool; }
 function threats(s, r) {
   const se = SEASONS[seasonIdx(s)], roll = (k, m = 1) => Math.random() < EVENT_RULES[k].chance * m, mark = k => s.last[k] = s.day;
   const blizzard = s.weather && s.weather.k === 'blizzard';
   if (s.pending) { s.pending.eta = s.pending.day - s.day; if (s.day >= s.pending.day) (s.pending.plan === 'hide' ? resolveHide : s.pending.type === 'orcs' ? resolveBattle : resolveInvasion)(s); }
   else if (!blizzard && eventOk(s, 'invasion', r) && roll('invasion')) {
-    mark('invasion'); const str = (6 + s.day / 40 + r.pop / 50) * rand(.85, 1.15);
+    mark('invasion'); const str = raidStr(s, 'invasion', r.pop) * rand(.85, 1.15);
     s.pending = { type: 'invasion', day: s.day + EVENT_RULES.invasion.warn, str, eta: EVENT_RULES.invasion.warn };
     logEv(s, "A rival lord's army is marching on you. Scouts say about " + (str * .8).toFixed(0) + ' to ' + (str * 1.2).toFixed(0) + ' strength, arriving in ' + EVENT_RULES.invasion.warn + ' days.', 'warn');
   } else if (!blizzard && eventOk(s, 'orcs', r) && roll('orcs', se.raid)) {
-    mark('orcs'); const str = (1.8 + s.day / 55 + r.pop / 80) * rand(.8, 1.2) * (s.raids === 0 ? .5 : 1);
+    mark('orcs'); const str = raidStr(s, 'orcs', r.pop) * rand(.85, 1.15);
     s.pending = { type: 'orcs', day: s.day + EVENT_RULES.orcs.warn, str, eta: EVENT_RULES.orcs.warn };
     logEv(s, 'An orc war-band is sighted. Scouts say about ' + (str * .8).toFixed(0) + ' to ' + (str * 1.2).toFixed(0) + ' strength, arriving in ' + EVENT_RULES.orcs.warn + ' days.', 'warn');
   }
@@ -500,28 +543,29 @@ function step(s) {
 function whyNot(s, id, x, y) {
   const t = tileAt(s, x, y), B = BUILDINGS[id];
   if (!t) return 'Off the map'; if (!unlocked(s, id)) return 'Research ' + TECHS[B.tech].name + ' first';
-  if (t.b) return 'Something is already there'; if (t.t !== 'grass') return 'Needs open grass (clear forest first)';
-  const near = around(s, x, y);
+  if (t.b || t.of !== undefined) return 'Something is already there'; if (t.t !== 'grass') return 'Needs open grass (clear forest first)';
+  const site = siteFor(s, id, x, y); if (!site) return 'Needs ' + footOf(id) + ' open grass squares together';
+  const near = ringOf(s, site.x, site.y, site.w, site.h);
   if (id === 'lumber' && !near.some(n => n.t === 'forest')) return 'Must touch forest';
   if (id === 'quarry' && !near.some(n => n.t === 'rock')) return 'Must touch rock';
-  if (id === 'mill' && !near.some(n => n.t === 'water')) return 'Must touch water';
+  if ((id === 'mill' || id === 'fishery') && !near.some(n => n.t === 'water')) return 'Must touch water';
   if (id === 'keep' && count(s, 'keep')) return 'You already have a keep';
   if (!canPay(s, B.cost)) return 'Not enough ' + Object.keys(B.cost).filter(k => s.res[k] < B.cost[k]).map(k => k === 'know' ? 'knowledge' : k).join(' or ');
   return '';
 }
-function build(s, id, x, y) { const why = whyNot(s, id, x, y); if (why) return why; pay(s, BUILDINGS[id].cost); const t = tileAt(s, x, y); t.b = id; t.l = 1; if (id === 'stable') s.horses += 3; assign(s); return ''; }
-function upCost(id, lvl) { const c = {}, f = UPGRADE.costMult[lvl - 1]; for (const [k, v] of Object.entries(BUILDINGS[id].cost)) c[k] = Math.ceil(v * f); c.stone = (c.stone || 0) + UPGRADE.extraStone[lvl - 1]; return c; }
+function build(s, id, x, y) { const why = whyNot(s, id, x, y); if (why) return why; const site = siteFor(s, id, x, y); pay(s, BUILDINGS[id].cost); occupy(s, id, site); if (id === 'stable') s.horses += 3; assign(s); return ''; }
+function upCost(id, lvl) { const c = {}, U = BUILDINGS[id].upg || UPGRADE, f = U.costMult[lvl - 1]; for (const [k, v] of Object.entries(BUILDINGS[id].cost)) c[k] = Math.ceil(v * f); c.stone = (c.stone || 0) + U.extraStone[lvl - 1]; return c; }
 function upgradeWhy(s, t) {
-  const B = BUILDINGS[t.b]; if (!B.up) return 'Cannot be upgraded'; if (t.l >= 3) return 'Fully upgraded';
-  const need = UPGRADE.tech[t.l - 1]; if (!s.done[need]) return 'Research ' + TECHS[need].name + ' for level ' + (t.l + 1);
+  const B = BUILDINGS[t.b]; if (!B.up) return 'Cannot be upgraded'; if (t.l >= maxLv(t.b)) return 'Fully upgraded';
+  const need = (B.upg || UPGRADE).tech[t.l - 1]; if (!s.done[need]) return 'Research ' + TECHS[need].name + ' for level ' + (t.l + 1);
   const c = upCost(t.b, t.l); if (!canPay(s, c)) return 'Not enough ' + Object.keys(c).filter(k => s.res[k] < c[k]).join(' or ');
   return '';
 }
-function upgrade(s, x, y) { const t = tileAt(s, x, y); if (!t || !t.b) return 'Nothing there'; const w = upgradeWhy(s, t); if (w) return w; pay(s, upCost(t.b, t.l)); t.l++; assign(s); return ''; }
+function upgrade(s, x, y) { ({ x, y } = anchorOf(s, x, y)); const t = tileAt(s, x, y); if (!t || !t.b) return 'Nothing there'; const w = upgradeWhy(s, t); if (w) return w; pay(s, upCost(t.b, t.l)); t.l++; assign(s); return ''; }
 function demolish(s, x, y) {
-  const t = tileAt(s, x, y); if (!t) return 'Off the map';
+  ({ x, y } = anchorOf(s, x, y)); const t = tileAt(s, x, y); if (!t) return 'Off the map';
   if (t.b === 'hall') return 'The town hall stays';
-  if (t.b) { const half = {}; for (const [k, v] of Object.entries(BUILDINGS[t.b].cost)) half[k] = v; for (let l = 1; l < t.l; l++) for (const [k, v] of Object.entries(upCost(t.b, l))) half[k] = (half[k] || 0) + v; for (const k in half) s.res[k] += Math.floor(half[k] / 2); if (t.b === 'stable') s.horses = Math.max(0, s.horses - 3); t.b = null; t.l = 1; assign(s); return ''; }
+  if (t.b) { const half = {}; for (const [k, v] of Object.entries(BUILDINGS[t.b].cost)) half[k] = v; for (let l = 1; l < t.l; l++) for (const [k, v] of Object.entries(upCost(t.b, l))) half[k] = (half[k] || 0) + v; for (const k in half) s.res[k] += Math.floor(half[k] / 2); if (t.b === 'stable') s.horses = Math.max(0, s.horses - 3); clearSite(s, t); assign(s); return ''; }
   if (t.t === 'forest') { if (s.res.gold < 5) return 'Clearing costs 5 gold'; s.res.gold -= 5; s.res.wood += 12; t.t = 'grass'; return ''; }
   return 'Nothing to clear';
 }

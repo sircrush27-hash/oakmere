@@ -37,14 +37,14 @@ function play(seed,gen,opts={}){
     if(s.done.knighthood && (s.pending||s.day>120) && r.knights<6*n('barracks')) {} 
     if(s.done.knighthood && n('barracks')<1 && (s.day>100)) want.push('barracks');
     const need = s.pending? s.pending.str*1.3 : (s.day>150? (1.8+s.day/55+r.pop/80)*1.35 :0);
-    if(s.done.knighthood && r.defense<need && r.knights>=6*n('barracks') && n('barracks')<8) want.push('barracks');
+    if(s.done.knighthood && r.defense<need && r.knights>=8*n('barracks') && n('barracks')<2) want.push('barracks');
     if(s.done.armaments && n('armory')<1 && r.knights>=3) want.push('armory');
     if(s.done.armaments && n('armory')<1+Math.floor(r.knights/20) && r.knights>=3) want.push('armory');
     if(s.done.trade && r.pop>=90 && n('market')<2) want.push('market');
     if(s.done.castle&&!n('keep')) want.push('keep');
     // idle workers with nothing in the queue: add a workplace
     const freeGrass=s.tiles.filter(t=>t.t==='grass'&&!t.b).length;
-    if(r.unemp>=3 && r.rate>.08 && freeGrass>25){ const cand=[['market',r.mcap<r.spend*2.2],['tavern',n('tavern')<6],['scribe',n('scribe')<4],['quarry',n('quarry')<4],['smithy',n('smithy')<2],['barracks',n('barracks')<8],['stable',r.horseCap<r.pop*.6],['lumber',n('lumber')<8],['farm',n('farm')*perFarm<demand*1.6]]; for(const [id,ok] of cand) if(ok&&unlocked(s,id)){ want.push(id); break; } }
+    if(r.unemp>=3 && r.rate>.08 && freeGrass>25){ const cand=[['market',r.mcap<r.spend*2.2],['tavern',n('tavern')<6],['scribe',n('scribe')<4],['quarry',n('quarry')<4],['smithy',n('smithy')<2],['barracks',n('barracks')<2],['stable',r.horseCap<r.pop*.6],['lumber',n('lumber')<8],['farm',n('farm')*perFarm<demand*1.6]]; for(const [id,ok] of cand) if(ok&&unlocked(s,id)){ want.push(id); break; } }
     for(const id of want){ const p=spot(s,id); if(p&&!build(s,id,...p)){ at[id]??=d; break; } }
     for(const t in TECHS) if(research(s,t)) at['tech:'+t]=d;
     if(!opts.noWorks&&s.done.masonry){ const next=Object.keys(WORKS).filter(k=>workLv(s,k)<STAGES.length).sort((a,b)=>workLv(s,a)-workLv(s,b))[0];
@@ -52,7 +52,7 @@ function play(seed,gen,opts={}){
     if(s.done.husbandry && r.pop>=15 && s.horses<Math.min(r.horseCap,r.pop*.4) && s.res.gold>CONFIG.horseBuy*3+60) buyHorse(s,2);
     // upgrades with spare gold
     if(s.res.gold>(r.housing-r.pop<6?250:500)){ const order=(r.housing-r.pop<6?['manor','cottage']:[]).concat(['market','farm','cottage','manor','lumber','store','scribe','oilpress','stable','tavern','quarry','smithy','barracks','armory','well','apothecary','chapel','mill']);
-      outer: for(const lvl of [1,2]) for(const id of order){ for(let i=0;i<s.tiles.length;i++){ const t=s.tiles[i]; if(t.b===id&&t.l===lvl&&!upgradeWhy(s,t)){ upgrade(s,i%s.size,(i/s.size)|0); at['up:'+id+lvl]??=d; break outer; } } } }
+      outer: for(const lvl of [1,2,3,4]) for(const id of order){ for(let i=0;i<s.tiles.length;i++){ const t=s.tiles[i]; if(t.b===id&&t.l===lvl&&!upgradeWhy(s,t)){ upgrade(s,i%s.size,(i/s.size)|0); at['up:'+id+lvl]??=d; break outer; } } } }
     const before=s.log.length? s.log[0].seq:0;
     step(s);
     for(const k in s.res) if(!Number.isFinite(s.res[k])) throw new Error('bad '+k+' day '+s.day);
@@ -65,7 +65,7 @@ module_exports={play};
 const configs=JSON.parse(process.env.CASES||'[[1234,{}],[99,{"water":25,"mountain":5,"forest":10}],[5,{"water":0,"mountain":20,"forest":30}]]');
 for(const [seed,gen] of configs){
   const t0=Date.now(); const {s,at,log,events}=play(seed,gen,{every:+process.env.EVERY||800});
-  console.log('seed',seed,JSON.stringify(gen),'-> won',s.won,'abandoned',!!s.abandoned,'stage',s.stage||0,'day',s.day,'pop',s.people.length,'(@1x '+(s.day*1.5/60).toFixed(0)+' min)','events',JSON.stringify(events),'ms',Date.now()-t0);
+  const rr=report(s); console.log('barracks',s.tiles.filter(t=>t.b==='barracks').map(t=>t.l),'knights',rr.knights,'armed',rr.armed,'def',rr.defense.toFixed(0));console.log('seed',seed,JSON.stringify(gen),'-> won',s.won,'abandoned',!!s.abandoned,'stage',s.stage||0,'day',s.day,'pop',s.people.length,'(@1x '+(s.day*1.5/60).toFixed(0)+' min)','events',JSON.stringify(events),'ms',Date.now()-t0);
   if(process.env.VERBOSE) console.log(log.join('\\n'));
   if(!s.won){ const r=report(s); console.log(' DIAG tech',Object.keys(s.done).length+'/'+Object.keys(TECHS).length,'missing',Object.keys(TECHS).filter(k=>!s.done[k]).join(','),'| res',JSON.stringify(Object.fromEntries(Object.entries(s.res).map(([k,v])=>[k,Math.round(v)]))),'| n',JSON.stringify(r.n),'| keepwhy',whyNot(s,'keep',s.hall.x+1,s.hall.y+1),'| spot',JSON.stringify(spot(s,'keep')),'| freegrass',s.tiles.filter(t=>t.t==='grass'&&!t.b).length,'cap',r.cap); }
   if(process.env.AT) console.log(JSON.stringify(at));

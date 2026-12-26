@@ -9,6 +9,7 @@ const NAMES = { gold: 'gold', wood: 'wood', stone: 'stone', know: 'knowledge', f
 const ABBR = { gold: 'g', wood: 'w', stone: 's', know: 'k' };
 const costHtml = (c, bad) => Object.entries(c).map(([k, v]) => `<span${S && S.res[k] < v ? ' class="short"' : ''}>${v}${ABBR[k] || k}</span>`).join(' ') || 'free';
 function upFx(id, l) { const B = BUILDINGS[id], p = [], r = (a) => Math.round((a[l] / a[l - 1] - 1) * 100);
+  if (B.places) return 'more knights: ' + B.places[l - 1] + ' to ' + B.places[l];
   if (B.out) p.push('output +' + r(LV.out) + '%'); if (B.housing) p.push('homes ' + Math.round(B.housing * LV.house[l - 1]) + ' to ' + Math.round(B.housing * LV.house[l]));
   if (B.jobs) p.push('jobs ' + Math.round(B.jobs * LV.jobs[l - 1]) + ' to ' + Math.round(B.jobs * LV.jobs[l])); if (/^(store|stable|apothecary)$/.test(id)) p.push('capacity +' + r(LV.cap) + '%'); if (B.upkeep) p.push('upkeep +' + r(LV.upkeep) + '%'); return p.join(', '); }
 const costText = c => Object.entries(c).map(([k, v]) => v + ' ' + NAMES[k]).join(', ') || 'Free';
@@ -39,9 +40,10 @@ function alphaAt(cv2, x, y) {
 }
 function pickBuilding(px, py) {   // the building whose drawn pixels are under the tap, so a roof selects its own house and not the tile behind it
   const wx = (px - cv.clientWidth / 2) / cam.z + cam.x, wy = (py - cv.clientHeight / 2) / cam.z + cam.y, p = pick(px, py); if (!p) return null;
-  const c = []; for (let dx = 0; dx <= 3; dx++) for (let dy = 0; dy <= 3; dy++) c.push([p.x + dx, p.y + dy]); c.sort((a, b) => (b[0] + b[1]) - (a[0] + a[1]));
-  for (const [x, y] of c) { const t = tileAt(S, x, y); if (!t || !t.b || t.b === 'road') continue; const [cx, cy] = iso(x, y); if (alphaAt(buildingSprite(t.b, t, seasonIdx(S), 0), wx - cx + BAX, wy - cy + BAY) > 40) return { x, y }; }
-  return p.x != null && tileAt(S, p.x, p.y).b ? p : null;
+  const c = []; for (let dx = -2; dx <= 4; dx++) for (let dy = -2; dy <= 4; dy++) { const t = tileAt(S, p.x + dx, p.y + dy); if (t && t.b && t.b !== 'road') c.push([p.x + dx, p.y + dy, t]); }
+  const front = ([x, y, t]) => x + (t.w || 1) + y + (t.h || 1); c.sort((a, b) => front(b) - front(a));
+  for (const [x, y, t] of c) { const [cx, cy] = artAt(x, y, t.w, t.h), a = siteArt(t.b, t, seasonIdx(S), 0); if (alphaAt(a.s, (wx - cx) / a.k + a.ax, (wy - cy) / a.k + a.ay) > 40) return { x, y }; }
+  const q = anchorOf(S, p.x, p.y); return tileAt(S, q.x, q.y).b ? q : null;
 }
 function toScreen(wx, wy) { const [ix, iy] = iso(wx, wy); return [(ix - cam.x) * cam.z + cv.clientWidth / 2, (iy - cam.y) * cam.z + cv.clientHeight / 2]; }
 
@@ -50,10 +52,10 @@ function poly(pts, fill) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0
 const diamond = (cx, cy, s = 1) => [[cx, cy - TH / 2 * s], [cx + TW / 2 * s, cy], [cx, cy + TH / 2 * s], [cx - TW / 2 * s, cy]];
 const TREE_SPOTS = [[18, -6, 0], [-24, 2, 1], [2, 18, 2]];   // world px offsets, drawn back to front
 function nbMask(x, y, f) { let m = 0; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], i) => { const t = tileAt(S, x + dx, y + dy); if (t && f(t)) m |= 1 << i; }); return m; }
-function roadMask(x, y) { let m = 0; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], i) => { const t = tileAt(S, x + dx, y + dy); if (t && t.b) m |= 1 << i; }); return m; }
+function roadMask(x, y) { let m = 0; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], i) => { const t = tileAt(S, x + dx, y + dy); if (t && (t.b || t.of !== undefined)) m |= 1 << i; }); return m; }
 function drawBuilding(id, cx, cy, t, x, y, frame) {
   if (id === 'road') { blit(g, roadSprite(x != null ? roadMask(x, y) : 0), cx, cy, ...ANCH.ground); return; }
-  const s = buildingSprite(id, t, seasonIdx(S), frame); blit(g, s, cx, cy, BAX, BAY); return s;
+  const a = siteArt(id, t, seasonIdx(S), frame); blit(g, a.s, cx, cy, a.ax, a.ay, false, a.k); return a;
 }
 /* ---------- build, upgrade and demolish effects (world-space pixel particles) ---------- */
 let parts = [];
@@ -97,23 +99,34 @@ function draw(dt) {
     if (x === N - 1) poly([[cx + TW / 2, cy], [cx, cy + TH / 2], [cx, cy + TH / 2 + 24], [cx + TW / 2, cy + 24]], '#4a3626');
     if (y === N - 1) poly([[cx - TW / 2, cy], [cx, cy + TH / 2], [cx, cy + TH / 2 + 24], [cx - TW / 2, cy + 24]], '#3a2a1d');
     if (t.b === 'road') drawBuilding('road', cx, cy, t, x, y);
+    else { const bt = t.of !== undefined ? S.tiles[t.of] : t; if (bt.b && bt.w && bt.b !== 'barracks') poly(diamond(cx, cy, t.of !== undefined || bt.w * bt.h > 1 ? 1 : .9), si === 3 ? '#cfd9dd' : '#9c8a66'); }
   }
   if (tutSpot && S.tut !== undefined && tool === tutStep().build) { const [cx, cy] = iso(tutSpot.x, tutSpot.y), a = .45 + .35 * Math.sin(now / 180); poly(diamond(cx, cy), `rgba(255,224,110,${a})`); g.strokeStyle = '#fff3c0'; g.lineWidth = 5; g.beginPath(); diamond(cx, cy, 1.15).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); }
-  if (sel && sel.x != null) { const [cx, cy] = iso(sel.x, sel.y); g.strokeStyle = '#e8b844'; g.lineWidth = 4; g.beginPath(); diamond(cx, cy, 1).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); }
-  const prev = hover && tool && tool !== 'clear';
-  if (hover) { const [cx, cy] = iso(hover.x, hover.y); const bad = tool && tool !== 'clear' ? whyNot(S, tool, hover.x, hover.y) : ''; poly(diamond(cx, cy), bad ? '#e06a5599' : '#ffffff55'); }
+  if (sel && sel.x != null) { const st = tileAt(S, sel.x, sel.y); g.strokeStyle = '#e8b844'; g.lineWidth = 4; g.beginPath(); siteShape(sel.x, sel.y, st.w, st.h).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); }
+  const placing = hover && tool && tool !== 'clear', ghost = placing && tool !== 'road' ? siteFor(S, tool, hover.x, hover.y) : null;
+  if (hover) { const bad = placing ? whyNot(S, tool, hover.x, hover.y) : ''; poly(ghost ? siteShape(ghost.x, ghost.y, ghost.w, ghost.h) : siteShape(hover.x, hover.y), bad ? '#e06a5599' : '#ffffff55'); }
   lightsBegin(cv.width, cv.height, g.getTransform());
   const wb = []; for (const w of walkers) { const k = Math.max(0, Math.min(2 * N - 2, Math.round(w.x + w.y))); (wb[k] || (wb[k] = [])).push(w); }
   for (let dd = 0; dd <= 2 * N - 2; dd++) {
     for (let x = Math.max(0, dd - N + 1); x <= Math.min(N - 1, dd); x++) {
-      const y = dd - x, t = S.tiles[y * N + x], [cx, cy] = iso(x, y); if (!vis(cx, cy, 140, 260)) continue;
-      if (t.b && t.b !== 'road') {
-        lightsPass(drawBuilding(t.b, cx, cy, t, x, y, mf), cx, cy, BAX, BAY);
-        for (let i = 0; i < t.l - 1; i++) { const px = cx - (t.l - 1) * 9 + i * 18; g.fillStyle = '#1c1511'; g.fillRect(px - 2, cy + TH / 2 - 14, 14, 14); g.fillStyle = '#e8b844'; g.fillRect(px, cy + TH / 2 - 12, 10, 10); g.fillStyle = '#fbe39a'; g.fillRect(px, cy + TH / 2 - 12, 10, 2); }
+      const y = dd - x, t = S.tiles[y * N + x], [cx, cy] = iso(x, y); if (!vis(cx, cy, 300, 460)) continue;
+      // a four-square building is drawn once, from its front square; a two-square one draws a piece on each square, so both stay lined up
+      const own = t.of !== undefined ? t.of : y * N + x, bt = S.tiles[own];
+      if (bt.b && bt.b !== 'road') {
+        const ax = own % N, ay = own / N | 0, w = bt.w || 1, hh = bt.h || 1, n = w * hh, front = x === ax + w - 1 && y === ay + hh - 1;
+        if (n === 2 ? x === ax && y === ay : front) {
+          const [mx, my] = artAt(ax, ay, w, hh), a = drawBuilding(bt.b, mx, my, bt, ax, ay, mf); lightsPass(a.s, mx, my, a.ax, a.ay, false, a.k);
+        } else if (n === 2) { const s2 = yardSprite(bt.b, bt, si, mf); blit(g, s2, cx, cy, BAX, BAY); lightsPass(s2, cx, cy, BAX, BAY); }
+        if (front) { const [px0, py0] = n === 2 ? [cx, cy] : siteCentre(ax, ay, w, hh); for (let i = 0; i < bt.l - 1; i++) { const px = px0 - (bt.l - 1) * 9 + i * 18, py = py0 + TH / 2 * (n === 4 ? 1.7 : 1); g.fillStyle = '#1c1511'; g.fillRect(px - 2, py - 14, 14, 14); g.fillStyle = '#e8b844'; g.fillRect(px, py - 12, 10, 10); g.fillStyle = '#fbe39a'; g.fillRect(px, py - 12, 10, 2); } }
       }
       else if (t.t === 'forest') { for (const [ox, oy, k] of TREE_SPOTS) { const h = hash(x, y, k + 3); const tr = treeSprite(h < .6 ? 0 : 1, si, Math.floor(hash(x, y, k) * 3)); blit(g, tr, cx + ox, cy + oy, ...ANCH.tree); lightsPass(tr, cx + ox, cy + oy, ...ANCH.tree); } }
       else if (t.t === 'rock') { blit(g, rockSprite(Math.floor(t.v * 3)), cx - 24, cy + 4, ...ANCH.rock); if (t.v > .5) blit(g, rockSprite(Math.floor(t.v * 7) % 3), cx + 24, cy + 10, ...ANCH.rock); }
-      if (prev && hover.x === x && hover.y === y && !t.b) { g.globalAlpha = .65; drawBuilding(tool, cx, cy, { v: .3 }, null, null, 0); g.globalAlpha = 1; }
+      if (ghost && x >= ghost.x && x < ghost.x + ghost.w && y >= ghost.y && y < ghost.y + ghost.h) {
+        const n = ghost.w * ghost.h, gt = { v: .3, l: 1, w: ghost.w, h: ghost.h }; g.globalAlpha = .65;
+        if (n === 2 ? x === ghost.x && y === ghost.y : x === ghost.x + ghost.w - 1 && y === ghost.y + ghost.h - 1) { const [gx, gy] = artAt(ghost.x, ghost.y, ghost.w, ghost.h); drawBuilding(tool, gx, gy, gt, null, null, 0); }
+        else if (n === 2) blit(g, yardSprite(tool, gt, si, 0), cx, cy, BAX, BAY);
+        g.globalAlpha = 1;
+      }
     }
     for (const w of wb[dd] || []) {
       const [cx, cy] = iso(w.x, w.y), p = byId.get(w.pid); if (!p || !vis(cx, cy, 40, 80)) continue;
@@ -149,11 +162,11 @@ function overlay(W, H, dt) {
 /* ---------- walkers: real villagers going to work, home or loitering, routed round buildings ---------- */
 const PALETTE = ['#8c2f2f', '#2f4d8c', '#4d6b2f', '#6b4a2f'];
 const DIRS4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-function walkCost(t) { if (!t) return 0; if (t.b === 'road') return 1; if (t.b) return 0; if (t.t === 'water' || t.t === 'rock') return 0; return t.t === 'forest' ? 3 : 1.6; }
+function walkCost(t) { if (!t) return 0; if (t.b === 'road') return 1; if (t.b || t.of !== undefined) return 0; if (t.t === 'water' || t.t === 'rock') return 0; return t.t === 'forest' ? 3 : 1.6; }
 function doorOf(x, y) {   // the open tile a building is entered from: roads first
   const t = tileAt(S, x, y); if (walkCost(t)) return [x, y];
   let best = null, bc = 9;
-  for (const [dx, dy] of DIRS4) { const n = tileAt(S, x + dx, y + dy), c = walkCost(n); if (c && c < bc) { bc = c; best = [x + dx, y + dy]; } }
+  for (let j = 0; j < (t.h || 1); j++) for (let i = 0; i < (t.w || 1); i++) for (const [dx, dy] of DIRS4) { const n = tileAt(S, x + i + dx, y + j + dy), c = walkCost(n); if (c && c < bc) { bc = c; best = [x + i + dx, y + j + dy]; } }
   return best;
 }
 function findPath(sx, sy, gx, gy) {   // cheapest route over open tiles, roads preferred
@@ -212,14 +225,29 @@ function techStep(id, tool, doneText) {
   if (!why) return { text: `Start researching ${T.name} (${T.days} days)`, act: { drawer: 'tech' } };
   return { text: `${T.name}: ${why.charAt(0).toLowerCase() + why.slice(1)}`, act: { drawer: 'tech' } };
 }
+// what would raise defense right now
+function defenseStep() {
+  if (!S.done.knighthood) return { say: 'Research Knighthood', act: { drawer: 'tech' } };
+  const bars = []; S.tiles.forEach((t, i) => { if (t.b === 'barracks') bars.push(i); });
+  if (!bars.length) return { say: 'Build a barracks', act: { tool: 'barracks' } };
+  const places = bars.reduce((a, i) => a + slotsOf(S, S.tiles[i]), 0);
+  if (rep.knights < places) return { say: `Knights are still joining (${rep.knights} of ${places})`, act: null };
+  if (S.done.armaments && !rep.n.armory) return { say: 'Build an armory to arm them', act: { tool: 'armory' } };
+  const up = bars.find(i => !upgradeWhy(S, S.tiles[i]));
+  if (up !== undefined) return { say: 'Upgrade your barracks for more knights', act: { tile: up } };
+  if (bars.length < 2) return { say: 'Build a second barracks', act: { tool: 'barracks' } };
+  const low = bars.find(i => S.tiles[i].l < maxLv('barracks'));
+  if (low !== undefined) return { say: 'Upgrading your barracks gives more knights (tap it to see what it needs)', act: { tile: low } };
+  return { say: 'Your barracks are full', act: null };
+}
 function nextStep() {
   const r = rep, n = r.n, P = S.pending, res = S.res, dl = S.delta || {}, T = { tool: id => ({ tool: id }) }, early = S.day < 4;
   if (S.won) return { text: '<b>Victory.</b> Oakmere has a castle and a thriving people. Keep building if you like.' };
   if (S.abandoned) return { text: '<b class="alert">The village is abandoned.</b>', fail: true };
   if (S.stage && (S.stage > 1 || !P)) { if (!collapseCause(S)) return { text: '<b>Recovering.</b> Keep people fed and content.', fail: true, raid: !!P }; const c = cure(); return { text: `<b class="alert">${daysLeft()} bad days from abandonment.</b> ${c[1]}.`, act: c[2] ? { tool: c[2] } : { drawer: 'realm' }, fail: true, raid: !!P }; }
   if (P) { const foe = P.type === 'orcs' ? 'Orc war-band' : "Rival lord's army", low = r.defense < P.str * 1.1;
-    const plan = P.plan === 'hide' ? 'Hiding' : low ? 'Train more knights' : 'Ready to fight';
-    const act = !low || P.plan === 'hide' ? null : S.done.knighthood ? { tool: n.barracks ? (S.done.armaments ? 'armory' : 'barracks') : 'barracks' } : { drawer: 'tech' };
+    const d = P.plan === 'hide' ? { say: 'Hiding', act: null } : low ? defenseStep() : { say: 'Ready to fight', act: null };
+    const plan = d.say, act = d.act;
     return { text: `<b class="alert">${foe} arrives in ${Math.max(0, P.eta)} days.</b> Strength ${(P.str * .8).toFixed(0)} to ${(P.str * 1.2).toFixed(0)}, your defense ${r.defense.toFixed(1)}. ${plan}.`, act, raid: true }; }
   if (!early) {
     if (res.food < 25 && dl.food < 0) return { text: '<b>Food is running out.</b> Build another farm', act: T.tool('farm') };
@@ -312,18 +340,18 @@ function personText(p) {
 }
 function buildingText(x, y) {
   const t = tileAt(S, x, y), B = BUILDINGS[t.b], i = y * S.size + x; let staff = 0, ill = 0, abed = 0; for (const p of S.people) { if (p.job === i) { staff++; if (p.sick) ill++; } if (p.home === i && p.sick) abed++; }
-  let h = `<b>${B.name}</b>${B.up ? ' · level ' + t.l + ' of 3' : ''}${B.jobs ? ' · workers ' + staff + '/' + slotsOf(S, t) + (ill ? ` <span class="down">(${ill} sick)</span>` : '') : ''}${abed ? ` · <span class="down">${abed} sick at home</span>` : ''}${B.upkeep ? ' · upkeep ' + (B.upkeep * LV.upkeep[t.l - 1]).toFixed(2) : ''}. <span class="note">${B.note}</span><br>`;
-  if (B.up) { const why = upgradeWhy(S, t); h += t.l >= 3 ? '' : `<button data-act="upgrade" ${why ? 'disabled' : ''}>Upgrade to level ${t.l + 1} · ${costHtml(upCost(t.b, t.l))}</button> <span class="dim">${upFx(t.b, t.l)}</span>${why ? ' <span class="down">' + why + '.</span>' : ''}`; }
+  let h = `<b>${B.name}</b>${B.up ? ' · level ' + t.l + ' of ' + maxLv(t.b) : ''}${B.jobs ? (t.b === 'barracks' ? ' · knights ' : ' · workers ') + staff + '/' + slotsOf(S, t) + (ill ? ` <span class="down">(${ill} sick)</span>` : '') : ''}${abed ? ` · <span class="down">${abed} sick at home</span>` : ''}${B.upkeep ? ' · upkeep ' + (B.upkeep * (B.upk || LV.upkeep)[t.l - 1]).toFixed(2) : ''}. <span class="note">${B.note}</span><br>`;
+  if (B.up) { const why = upgradeWhy(S, t); h += t.l >= maxLv(t.b) ? '' : `<button data-act="upgrade" ${why ? 'disabled' : ''}>Upgrade to level ${t.l + 1} · ${costHtml(upCost(t.b, t.l))}</button> <span class="${t.b === 'barracks' ? 'up' : 'dim'}">${upFx(t.b, t.l)}</span>${why ? ' <span class="down">' + why + '.</span>' : ''}`; }
   if (t.b !== 'hall') h += `<button data-act="demolish">Demolish</button>`; return h;
 }
 let infoHtml = '';
 function info() {
   let t = '';
   if (tool === 'clear') t = '<b>Clear:</b> tap a building to demolish it (half refunded) or a forest to cut it (5 gold, gives 12 wood). <button data-act="cancel">Cancel</button>';
-  else if (tool) { const B = BUILDINGS[tool], why = hover && tileAt(S, hover.x, hover.y).b !== tool ? whyNot(S, tool, hover.x, hover.y) : ''; t = `<b>${B.name}</b> · ${costText(B.cost)}${B.jobs ? ' · ' + B.jobs + ' jobs' : ''}${B.upkeep ? ' · upkeep ' + B.upkeep : ''}. ${B.note}` + (why ? ` <span class="down">${why}.</span>` : armed ? ' <span class="up">Tap again to place.</span>' : '') + ' <button data-act="cancel">Cancel</button>'; }
+  else if (tool) { const B = BUILDINGS[tool], q = hover && anchorOf(S, hover.x, hover.y), why = hover && tileAt(S, q.x, q.y).b !== tool ? whyNot(S, tool, hover.x, hover.y) : ''; t = `<b>${B.name}</b> · ${costText(B.cost)}${footOf(tool) > 1 ? ' · ' + footOf(tool) + ' squares' : ''}${B.jobs ? ' · ' + B.jobs + (tool === 'barracks' ? ' knights' : ' jobs') : ''}${B.upkeep ? ' · upkeep ' + B.upkeep : ''}. ${B.note}` + (why ? ` <span class="down">${why}.</span>` : armed ? ' <span class="up">Tap again to place.</span>' : '') + (tool !== 'clear' && hover && sitesFor(S, tool, hover.x, hover.y).length > 1 ? ' <button data-act="turn">Turn</button>' : '') + ' <button data-act="cancel">Cancel</button>'; }
   else if (sel && sel.pid) { const p = byId.get(sel.pid); if (p) t = personText(p); else sel = null; }
   if (!t && sel && sel.x != null) { const tt = tileAt(S, sel.x, sel.y); if (tt && tt.b) t = buildingText(sel.x, sel.y); else sel = null; }
-  if (!t && hover) { const h = tileAt(S, hover.x, hover.y); if (h.b) t = `<b>${BUILDINGS[h.b].name}</b>${BUILDINGS[h.b].up ? ' · level ' + h.l : ''}. Tap to inspect or upgrade.`; }
+  if (!t && hover) { const q = anchorOf(S, hover.x, hover.y), h = tileAt(S, q.x, q.y); if (h.b) t = `<b>${BUILDINGS[h.b].name}</b>${BUILDINGS[h.b].up ? ' · level ' + h.l : ''}. Tap to inspect or upgrade.`; }
   if (!t) t = 'Drag to move, scroll or pinch to zoom. Tap a building to upgrade it or a villager to inspect them. Open Build to place things. Costs: g gold, w wood, s stone, k knowledge.';
   const dflt = t.startsWith('Drag to move'); if (t !== infoHtml && !pressing) { infoHtml = t; $('info').innerHTML = t; } $('info').hidden = dflt;
 }
@@ -332,6 +360,7 @@ for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setT
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; pressing = false; const a = b.dataset.act;
   if (a === 'cancel') { tool = null; armed = null; }
+  if (a === 'turn') S.turn = (S.turn || 0) + 1;
   if (a === 'upgrade' && sel && sel.x != null) { const w = upgrade(S, sel.x, sel.y); if (w) { say(w + '.'); sfx('error'); } else { say('Upgraded.', 'win'); sfx('upgrade'); fxAt('upgrade', sel.x, sel.y); } }
   if (a === 'demolish' && sel && sel.x != null) { const w = demolish(S, sel.x, sel.y); if (w) { say(w + '.'); sfx('error'); } else { fxAt('demolish', sel.x, sel.y); sel = null; sfx('demolish'); } }
   dirty = true; infoHtml = ''; hud();
@@ -377,7 +406,7 @@ function worksHtml() {
 }
 function techHtml() {
   const sp = researchSpeed(S);
-  let h = '<h2>Tech tree</h2>' + row('Knowledge', Math.floor(S.res.know)) + row('Gold', Math.floor(S.res.gold)) + row('Research speed', '×' + sp.toFixed(2)) + '<p>One discovery at a time. Each takes days, and needs certain buildings standing first. More scriptoria (and upgrades) speed it up.</p>';
+  let h = '<h2>Tech tree</h2><div class="have">' + [['Knowledge', 'know'], ['Gold', 'gold'], ['Stone', 'stone'], ['Wood', 'wood']].map(([n, k]) => `<span>${n}<b>${Math.floor(S.res[k])}</b></span>`).join('') + '</div>' + row('Research speed', '×' + sp.toFixed(2)) + '<p>One discovery at a time. Each takes days, and needs certain buildings standing first. More scriptoria (and upgrades) speed it up.</p>';
   if (S.rs) { const T = TECHS[S.rs.id]; h += `<div class="rs"><b>Researching ${T.name}</b><div class="bar"><i style="width:${Math.round((1 - S.rs.left / S.rs.total) * 100)}%"></i></div><small>${Math.ceil(S.rs.left / sp)} days left</small></div>`; }
   const worksFirst = Object.keys(TECHS).every(k => S.done[k]) || S.people.length >= STAGES[0].pop;
   if (worksFirst) h += worksHtml();
@@ -387,7 +416,7 @@ function techHtml() {
     const gates = Object.entries(T.req).map(([b, k]) => { const ok = count(S, b) >= k; return `<span class="${ok ? 'up' : 'down'}">${k} ${BUILDINGS[b].name}${k > 1 ? 's' : ''}${ok ? ' ✓' : ''}</span>`; }).join(', ');
     const miss = (T.need || []).filter(n => !S.done[n]);
     h += `<button class="tech${done ? ' done' : ''}${active ? ' now' : ''}" data-tech="${id}" ${done || active || why ? 'disabled' : ''}><b>${done ? '✓ ' : active ? '… ' : ''}${T.name}</b><em>${T.note}</em>`
-      + (done ? '' : `<em>${miss.length ? 'Needs tech: ' + miss.map(n => TECHS[n].name).join(', ') + '. ' : ''}${gates ? 'Buildings: ' + gates + '. ' : ''}${active ? 'In progress. ' : why && !miss.length && !/^(Build|Already)/.test(why) ? why + '. ' : ''}${costText(T.cost)} · ${T.days} days</em>`) + '</button>'; } }
+      + (done ? '' : `<em>${miss.length ? 'Needs tech: ' + miss.map(n => TECHS[n].name).join(', ') + '. ' : ''}${gates ? 'Buildings: ' + gates + '. ' : ''}${active ? 'In progress. ' : why && !miss.length && !/^(Build|Already)/.test(why) ? why + '. ' : ''}${Object.entries(T.cost).map(([k, v]) => S.res[k] >= v ? `<span class="up">${v} ${NAMES[k]} ✓</span>` : `<span class="down">${v} ${NAMES[k]} (${Math.floor(v - S.res[k])} short)</span>`).join(', ')} · ${T.days} days</em>`) + '</button>'; } }
   if (!worksFirst) h += worksHtml();
   return h;
 }
@@ -450,7 +479,12 @@ function act(p, px, py, touch) {
     const bp = pickBuilding(px, py); if (bp && tileAt(S, bp.x, bp.y).b) sel = { x: bp.x, y: bp.y }; else sel = null; hover = p; hud(); return;
   }
   if (!p) return;
-  if (touch && tool !== 'road' && !(armed && armed.x === p.x && armed.y === p.y)) { armed = hover = p; hud(); return; }
+  if (touch && tool !== 'road') {
+    const st = armed && tool !== 'clear' ? siteFor(S, tool, armed.x, armed.y) : null;
+    const again = armed && ((armed.x === p.x && armed.y === p.y) || (st && p.x >= st.x && p.x < st.x + st.w && p.y >= st.y && p.y < st.y + st.h));
+    if (!again) { S.turn = 0; armed = hover = p; hud(); return; }
+    p = armed;
+  }
   const why = tool === 'clear' ? demolish(S, p.x, p.y) : build(S, tool, p.x, p.y);
   if (why) { say(why + '.'); sfx('error'); } else { sfx(tool === 'clear' ? 'demolish' : 'place'); fxAt(tool === 'clear' ? 'demolish' : 'place', p.x, p.y); } armed = null; hover = p; dirty = true; hud();
 }
@@ -486,6 +520,9 @@ function unlocksOf(id) {
   const catName = k => (CATS.find(c => c[0] === k) || [0, k])[1], rows = [];
   for (const [bid, B] of Object.entries(BUILDINGS)) if (B.tech === id) rows.push(`<div><span>${B.name}</span><span>${catName(B.cat)} tab · ${costText(B.cost)}</span></div>`);
   if (id === 'masonry') rows.push('<div><span>Level 2 upgrades</span><span>tap a building</span></div>');
+  if (id === 'iron') rows.push('<div><span>Barracks level 3</span><span>tap the barracks</span></div>');
+  if (id === 'architecture') rows.push('<div><span>Barracks level 4</span><span>tap the barracks</span></div>');
+  if (id === 'guilds') rows.push('<div><span>Barracks level 5</span><span>tap the barracks</span></div>');
   if (id === 'guilds') rows.push('<div><span>Level 3 upgrades</span><span>tap a building</span></div>');
   const lead = Object.entries(TECHS).filter(([, T]) => (T.need || []).includes(id)).map(([, T]) => T.name);
   return (rows.length ? '<div class="un"><h3>Now available</h3>' + rows.join('') + '</div>' : '') + (lead.length ? `<div class="un"><h3>Opens the way to</h3><div><span>${lead.join(', ')}</span></div></div>` : '');
@@ -518,7 +555,7 @@ function raidCard() {
   const btn = (plan, name, text, off) => `<button class="choice" data-plan="${plan}" ${off ? 'disabled' : ''} aria-pressed="${P.plan === plan}"><b>${name}</b><span>${text}</span></button>`;
   el.innerHTML = `<div class="card raid" role="dialog" aria-label="Raid warning: ${foeName()}"><div class="kick">Raid warning · paused</div><h2>${foeName()}</h2>`
     + `<p>Arrives in ${Math.max(0, P.eta)} days, strength ${(P.str * .8).toFixed(0)} to ${(P.str * 1.2).toFixed(0)}.<br>Your defense ${rep.defense.toFixed(1)}: <b class="${o[1]}">${o[0]}.</b></p>`
-    + btn('fight', 'Fight', 'Knights meet them. You have until they arrive to train more.')
+    + btn('fight', 'Fight', 'Knights meet them. You have until they arrive to strengthen your barracks.')
     + btn('tribute', `Pay tribute · ${g} gold`, S.res.gold < g ? `You only have ${Math.floor(S.res.gold)} gold.` : 'They turn back now. The price rises each time.', S.res.gold < g)
     + btn('hide', 'Hide', `No one dies and gold is safe. Lose ${pct}% of food and wood${hideBurns(S) ? ', plus one building' : ''}${cut ? `; trade cut ${cut} days` : ''}.`) + '</div>';
   el.hidden = false; sfx('alert'); onChoice(el, '[data-plan]', b => chooseRaid(b.dataset.plan));
@@ -529,7 +566,7 @@ function onChoice(el, q, fn) {   // a tap already on its way to the map must not
 function chooseRaid(plan) {
   const weak = plan === 'fight' && rep.defense < S.pending.str * 1.1, why = answerRaid(S, plan);
   if (why) { say(why + '.'); sfx('error'); return; }
-  if (weak) { prevSpeed = 0; say('Still paused, so you can train knights. Tap the speed button to resume.', 'warn'); }
+  if (weak) { prevSpeed = 0; say('Still paused, so you can build up your defense. Tap the speed button to resume.', 'warn'); }
   else if (plan === 'fight') say('The village will stand and fight.', 'warn');
   else if (plan === 'hide') say('Everyone will hide when they arrive.', 'warn');
   ask = ''; dirty = true; closeSplash(); afterTick(); flush();
@@ -587,7 +624,7 @@ $('top').addEventListener('click', e => {
   if (e.target.closest('[data-fail]')) { failCard(); return; }
   if (e.target.closest('[data-min]')) { minHud = !minHud; store.set('oakmere-min', minHud ? '1' : '0'); hud(); return; }
   if (!e.target.closest('[data-go]') || !goAct) return;
-  if (goAct.drawer) drawer = goAct.drawer; else { const B = BUILDINGS[goAct.tool]; cat = B.cat; tool = goAct.tool; sel = null; armed = null; hover = null; drawer = null; buildMenu(); setMenu(true); }
+  if (goAct.drawer) drawer = goAct.drawer; else if (goAct.tile !== undefined) { const x = goAct.tile % S.size, y = goAct.tile / S.size | 0, [ix, iy] = iso(x, y); tool = null; armed = null; hover = null; drawer = null; setMenu(false); sel = { x, y }; cam.x = ix; cam.y = iy; } else { const B = BUILDINGS[goAct.tool]; cat = B.cat; tool = goAct.tool; sel = null; armed = null; hover = null; drawer = null; buildMenu(); setMenu(true); }
   hud();
 });
 function afterTick() {
@@ -610,5 +647,6 @@ function frame(now) {
   if (ticked) { afterTick(); hud(); }
   moveWalkers(dt * Math.min(speed || 1, 2));
   $('log').innerHTML = msgs.filter(m => now - m.t < 8000).map(m => `<div class="${m.kind}">${m.m}</div>`).join('');
-  draw(dt); requestAnimationFrame(frame);
+  if (!intro) draw(dt);   // the cutscene covers the village, so don't spend a phone's time drawing it underneath
+  requestAnimationFrame(frame);
 }

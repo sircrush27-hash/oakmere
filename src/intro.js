@@ -3,9 +3,9 @@
    The music "intro" in audio.js is written to the same timing. */
 const SCENES = [
   { len: 75 / 7, text: 'Before there was a town, there was an oak beside still water.' },
-  { len: 60 / 7, text: 'Six travellers came up the river road, and chose to stay.' },
+  { len: 60 / 7, text: 'Seven travellers came up the river road, and chose to stay.' },
   { len: 60 / 7, text: 'Roofs rose. Fields turned. The seasons kept their count.' },
-  { len: 60 / 7, text: 'Not everyone who saw their lanterns wished them well.' },
+  { len: 60 / 7, text: 'Not every lantern on the hill came as a friend.' },
   { len: 75 / 7, text: 'So raise your walls, steward. Build something that lasts.' }
 ];
 const INTRO_LEN = SCENES.reduce((a, s) => a + s.len, 0);
@@ -108,7 +108,7 @@ const Paint = (() => {
       oak(g, 540, HZ - 26, .72, t, ['#2f5a3a', '#4d7c44', '#92b452']);
       poly(g, [[-80, 306], [120, 292], [300, 280], [470, 270], [486, 270], [400, 292], [220, 310], [60, HZ + 2], [-80, HZ + 2]], '#c9a06c');
       const walk = p < .86, x = mix(20, 330, Math.min(p / .86, 1)), road = xx => mix(303, 281, clamp(xx / 450));
-      ['#8a3d44', '#3f5d8a', '#4d6b3a', '#7a5a3c', '#6a3f6e', '#a5693f'].forEach((c, i) => { const px = i < 3 ? x - 52 - i * 30 : x + 106 + (i - 3) * 28; person(g, px, road(px) + (i % 2 ? 4 : -2), i === 4 ? 1.05 : 1.4, t, walk, c, i % 2 === 0); });
+      ['#8a3d44', '#3f5d8a', '#4d6b3a', '#7a5a3c', '#6a3f6e', '#a5693f', '#2f6f6a'].forEach((c, i) => { const px = i < 3 ? x - 52 - i * 30 : x + 106 + (i - 3) * 28; person(g, px, road(px) + (i % 2 ? 4 : -2), i === 4 ? 1.05 : 1.4, t, walk, c, i % 2 === 0); });
       cart(g, x, road(x), walk ? t : 0);
       drift(g, t, 26, 'petal'); if (p > .3) birds(g, t, 40, 80);
     },
